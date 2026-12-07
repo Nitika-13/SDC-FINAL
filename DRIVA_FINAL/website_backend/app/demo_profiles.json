@@ -1,0 +1,69 @@
+{
+ "_note": "MADE-UP demo details for the demo counsellors only, matched by the part of the email before the @ (so any college name works). Phone numbers are random.",
+ "profiles": {
+  "nishaverma": {
+   "gender": "female",
+   "phone": "+91 85339 25862",
+   "designation": "Senior Counsellor",
+   "qualification": "M.A. Psychology",
+   "languages": "English, Hindi, Telugu",
+   "office": "Block A, Room 12"
+  },
+  "rajeshkumar": {
+   "gender": "male",
+   "phone": "+91 73164 15081",
+   "designation": "Student Welfare Officer",
+   "qualification": "M.Sc. Counselling Psychology",
+   "languages": "English, Hindi",
+   "office": "Block A, Room 14"
+  },
+  "sureshnaidu": {
+   "gender": "male",
+   "phone": "+91 87802 73124",
+   "designation": "Academic Mentor",
+   "qualification": "M.Ed.",
+   "languages": "English, Telugu",
+   "office": "Block B, Room 4"
+  },
+  "meeraiyer": {
+   "gender": "female",
+   "phone": "+91 72383 72861",
+   "designation": "Student Counsellor",
+   "qualification": "M.A. Applied Psychology",
+   "languages": "English, Tamil, Hindi",
+   "office": "Block B, Room 6"
+  },
+  "kavithareddy": {
+   "gender": "female",
+   "phone": "+91 64586 03716",
+   "designation": "Senior Counsellor",
+   "qualification": "Ph.D. Educational Psychology",
+   "languages": "English, Telugu, Hindi",
+   "office": "Block C, Room 3"
+  },
+  "arunpatel": {
+   "gender": "male",
+   "phone": "+91 92829 25064",
+   "designation": "Career and Wellbeing Counsellor",
+   "qualification": "M.A. Social Work",
+   "languages": "English, Gujarati, Hindi",
+   "office": "Block C, Room 7"
+  },
+  "sanjaygupta": {
+   "gender": "male",
+   "phone": "+91 92996 43448",
+   "designation": "Student Welfare Officer",
+   "qualification": "M.Sc. Counselling",
+   "languages": "English, Hindi",
+   "office": "Block D, Room 2"
+  },
+  "deepanair": {
+   "gender": "female",
+   "phone": "+91 81921 11427",
+   "designation": "Academic Mentor",
+   "qualification": "M.A. Psychology",
+   "languages": "English, Malayalam, Hindi",
+   "office": "Block D, Room 5"
+  }
+ }
+}

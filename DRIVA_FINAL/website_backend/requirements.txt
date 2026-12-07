@@ -1,0 +1,9 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+PyMySQL>=1.1
+cryptography>=42
+pandas>=2.0
+openpyxl>=3.1
+requests>=2.31
+bcrypt>=4.1

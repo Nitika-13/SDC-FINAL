@@ -1,0 +1,176 @@
+id,name,email,branch,section,age,gender,hostel,firstGen,scholarship,fee,prevQ,adm,s1_registered,s1_passed,s1_sgpa,s2_registered,s2_passed,s2_sgpa,failed_subjects
+S0001,Rakesh Yadav,rakeshyadav@gmail.com,CSE,A,20,male,0,1,0,Paid,73,55,8,8,7.4,8,8,6.9,
+S0002,Nikhil Varma,nikhilvarma@gmail.com,CSE,A,19,male,0,1,1,Pending,57,62,6,2,5.4,7,5,4.4,Basic Electrical Engineering; Data Structures; Discrete Mathematics
+S0003,Neha Menon,nehamenon@gmail.com,CSE,A,19,female,1,0,0,Paid,90,72,6,4,6.8,8,6,5.8,Engineering Mathematics; English Communication; Object Oriented Programming
+S0004,Ananya Shetty,ananyashetty@gmail.com,CSE,A,18,female,0,0,0,Paid,76,82,8,7,7.5,7,5,6.7,Engineering Chemistry; Object Oriented Programming; Database Management Systems
+S0005,Pallavi Patel,pallavipatel@gmail.com,CSE,A,19,female,0,0,0,Paid,81,83,7,7,7.1,6,4,7.0,Computer Networks; Operating Systems
+S0006,Sahithi Chowdary,sahithichowdary@gmail.com,CSE,A,19,female,0,1,0,Paid,74,86,7,7,6.1,7,7,7.4,
+S0007,Varsha Agarwal,varshaagarwal@gmail.com,CSE,A,19,female,1,0,1,Pending,72,84,8,8,7.8,8,7,9.2,Computer Networks
+S0008,Aarav Kumar,aaravkumar@gmail.com,CSE,A,18,male,0,0,0,Paid,79,63,7,7,8.8,7,7,8.0,
+S0009,Charvee Gaddi,gcharvee0@gmail.com,CSE,A,19,female,1,1,0,Pending,60,56,8,3,4.0,8,3,4.4,English Communication; Engineering Chemistry; Engineering Physics; Software Engineering
+S0010,Sowmya Varma,sowmyavarma@gmail.com,CSE,A,18,female,0,0,0,Paid,52,68,8,3,4.8,6,4,4.8,Discrete Mathematics; Basic Electrical Engineering; Engineering Mathematics
+S0011,Riya Menon,riyamenon@gmail.com,CSE,A,19,female,0,1,0,Paid,63,80,6,5,8.6,6,5,8.1,English Communication; Design and Analysis of Algorithms
+S0012,Manasa Yadav,manasayadav@gmail.com,CSE,A,18,female,0,0,1,Paid,83,90,8,8,7.1,8,7,8.6,Object Oriented Programming
+S0013,Sandeep Das,sandeepdas@gmail.com,CSE,A,18,male,0,1,1,Paid,74,95,6,6,8.6,8,8,7.4,
+S0014,Swathi Goud,swathigoud@gmail.com,CSE,A,18,female,0,1,0,Paid,90,81,6,4,6.6,7,6,6.7,Engineering Chemistry; Data Structures; Design and Analysis of Algorithms
+S0015,Sahithi Yadav,sahithiyadav@gmail.com,CSE,A,18,female,1,0,0,Paid,78,64,8,8,9.0,6,5,7.8,Software Engineering
+S0016,Divya Desai,divyadesai@gmail.com,CSE,A,18,female,0,0,1,Paid,80,75,8,8,8.9,8,8,7.2,
+S0017,Namrata Babu,namratababu@gmail.com,CSE,A,18,female,0,1,1,Paid,56,60,6,5,7.6,7,7,7.2,English Communication
+S0018,Deepika Gupta,deepikagupta@gmail.com,CSE,A,19,female,0,0,0,Paid,82,89,7,5,7.1,8,6,5.9,Engineering Mathematics; Basic Electrical Engineering; Operating Systems
+S0019,Anjali Mishra,anjalimishra@gmail.com,CSE,A,18,female,1,1,0,Paid,56,93,7,5,6.6,6,4,5.8,English Communication; Basic Electrical Engineering; Database Management Systems
+S0020,Yash Kulkarni,yashkulkarni@gmail.com,CSE,A,18,male,1,0,0,Paid,70,65,8,8,7.3,6,6,7.3,
+S0021,Ananya Patel,ananyapatel@gmail.com,CSE,A,19,female,0,1,1,Paid,93,79,6,6,9.1,6,5,8.9,Design and Analysis of Algorithms
+S0022,Mohan Goud,mohangoud@gmail.com,CSE,A,18,male,0,1,1,Paid,64,75,8,7,8.5,8,7,8.8,Engineering Mathematics; Object Oriented Programming
+S0023,Nikhil Mehta,nikhilmehta@gmail.com,CSE,A,19,male,0,0,0,Paid,87,78,7,6,8.3,8,8,7.7,Engineering Chemistry
+S0024,Abhinav Das,abhinavdas@gmail.com,CSE,A,18,male,0,1,0,Paid,66,53,7,5,5.9,6,2,5.6,Discrete Mathematics; Data Structures; Operating Systems
+S0025,Naveen Varma,naveenvarma@gmail.com,CSE,A,20,male,0,0,1,Paid,61,71,6,6,8.4,8,7,9.3,Operating Systems
+S0026,Yash Sharma,yashsharma@gmail.com,CSE,B,19,male,0,0,0,Paid,86,86,7,6,7.3,8,7,7.9,English Communication; Database Management Systems
+S0027,Chaitanya Agarwal,chaitanyaagarwal@gmail.com,CSE,B,20,male,0,0,1,Paid,67,76,6,5,7.4,6,6,9.1,Basic Electrical Engineering
+S0028,Nikhil Pillai,nikhilpillai@gmail.com,CSE,B,19,male,1,1,0,Paid,65,60,7,2,4.9,7,2,5.2,Discrete Mathematics; Engineering Physics; Engineering Mathematics
+S0029,Sowmya Yadav,sowmyayadav@gmail.com,CSE,B,18,female,1,0,0,Pending,61,57,6,3,5.6,7,4,4.5,Data Structures; English Communication; Basic Electrical Engineering
+S0030,Vikram Menon,vikrammenon@gmail.com,CSE,B,20,male,0,0,0,Paid,68,60,6,5,8.0,8,7,8.9,Data Structures; Object Oriented Programming
+S0031,Divya Patel,divyapatel@gmail.com,CSE,B,18,female,0,0,0,Paid,77,68,7,7,7.6,7,6,9.3,Design and Analysis of Algorithms
+S0032,Pooja Das,poojadas@gmail.com,CSE,B,18,female,0,1,0,Paid,62,66,8,6,7.5,7,5,7.0,Basic Electrical Engineering; Data Structures; Database Management Systems
+S0033,Riya Nair,riyanair@gmail.com,CSE,B,18,female,1,1,1,Paid,69,56,8,6,5.7,8,5,5.6,Basic Electrical Engineering; Data Structures; Database Management Systems
+S0034,Aarav Rao,aaravrao@gmail.com,CSE,B,18,male,1,1,0,Paid,79,62,7,6,7.2,8,7,8.7,Discrete Mathematics; Software Engineering
+S0035,Pallavi Mishra,pallavimishra@gmail.com,CSE,B,19,female,0,0,0,Pending,64,58,7,3,4.3,8,2,5.9,Engineering Mathematics; Data Structures; English Communication
+S0036,Ananya Pillai,ananyapillai@gmail.com,CSE,B,18,female,1,0,1,Paid,66,89,7,6,7.3,7,6,5.9,Data Structures; Computer Networks
+S0037,Pallavi Prasad,pallaviprasad@gmail.com,CSE,B,18,female,0,0,0,Paid,94,79,8,7,7.1,6,6,7.0,Engineering Physics
+S0038,Swathi Raju,swathiraju@gmail.com,CSE,B,19,female,0,1,1,Paid,79,64,7,7,7.6,7,7,7.4,
+S0039,Jyothi Agarwal,jyothiagarwal@gmail.com,CSE,B,19,female,1,0,0,Paid,70,81,7,5,6.7,8,8,7.2,Data Structures; Engineering Mathematics
+S0040,Arjun Varma,arjunvarma@gmail.com,CSE,B,20,male,0,1,1,Paid,68,53,8,3,4.4,8,3,5.6,Discrete Mathematics; English Communication; Data Structures
+S0041,Deepika Pillai,deepikapillai@gmail.com,CSE,B,19,female,0,1,0,Pending,70,52,6,4,5.6,6,2,5.4,Engineering Mathematics; Data Structures; Database Management Systems
+S0042,Rohini Goud,rohinigoud@gmail.com,CSE,B,18,female,1,1,0,Paid,69,52,7,2,4.2,6,3,4.2,Engineering Mathematics; Discrete Mathematics; Data Structures
+S0043,Jyothi Das,jyothidas@gmail.com,CSE,B,20,female,0,0,0,Pending,71,64,6,2,5.9,6,4,4.4,Engineering Physics; Engineering Chemistry; English Communication
+S0044,Mounika Kumar,mounikakumar@gmail.com,CSE,B,18,female,0,0,1,Paid,62,81,8,7,9.1,8,8,7.5,Engineering Chemistry
+S0045,Naveen Menon,naveenmenon@gmail.com,CSE,B,18,male,0,0,1,Pending,87,77,7,7,7.7,6,5,7.9,Database Management Systems
+S0046,Swathi Desai,swathidesai@gmail.com,CSE,B,18,female,0,1,0,Paid,76,76,8,6,7.5,8,8,7.0,Discrete Mathematics; Engineering Mathematics
+S0047,Varun Varma,varunvarma@gmail.com,CSE,B,20,male,0,0,0,Paid,77,61,7,7,7.2,6,6,9.2,
+S0048,Aishwarya Kumar,aishwaryakumar@gmail.com,CSE,B,19,female,0,0,0,Paid,57,53,6,2,5.2,7,3,4.5,Engineering Chemistry; Basic Electrical Engineering; Discrete Mathematics
+S0049,Bhavana Reddy,bhavanareddy@gmail.com,CSE,B,19,female,1,1,1,Paid,60,74,8,6,6.5,7,7,6.7,English Communication; Engineering Mathematics
+S0050,Anjali Singh,anjalisingh@gmail.com,CSE,B,19,female,1,0,0,Paid,78,69,6,6,7.1,7,6,6.8,Computer Networks
+S0051,Ritesh Rao,riteshrao@gmail.com,CSM,A,18,male,0,0,0,Paid,65,57,6,5,8.4,8,8,8.3,Engineering Mathematics
+S0052,Yash Varma,yashvarma@gmail.com,CSM,A,20,male,0,0,0,Paid,56,93,7,6,9.2,6,6,7.1,Engineering Physics
+S0053,Sneha Verma,snehaverma@gmail.com,CSM,A,20,female,1,1,1,Pending,81,74,8,8,8.6,8,8,9.3,
+S0054,Riya Goud,riyagoud@gmail.com,CSM,A,18,female,0,1,0,Paid,52,51,8,6,5.2,8,3,5.0,English Communication; Engineering Mathematics; Python Programming
+S0055,Sowmya Prasad,sowmyaprasad@gmail.com,CSM,A,18,female,0,0,0,Paid,74,56,6,4,6.1,7,5,6.2,Machine Learning; English Communication; Linear Algebra
+S0056,Ananya Reddy,ananya.reddy0503@gmail.com,CSM,A,19,female,1,1,0,Pending,56,58,8,3,4.7,8,2,3.8,Engineering Chemistry; Probability and Statistics; Engineering Physics
+S0057,Kavya Rao,kavyarao@gmail.com,CSM,A,19,female,0,0,0,Paid,78,95,7,6,8.8,8,8,8.4,Engineering Physics
+S0058,Karthik Singh,karthiksingh@gmail.com,CSM,A,20,male,0,0,0,Paid,75,81,8,8,7.5,6,5,6.1,Artificial Intelligence
+S0059,Dev Iyer,deviyer@gmail.com,CSM,A,18,male,0,0,0,Pending,53,55,6,4,4.5,8,4,5.9,Engineering Physics; English Communication; Python Programming
+S0060,Swathi Menon,swathimenon@gmail.com,CSM,A,20,female,0,1,0,Paid,88,59,6,5,7.2,7,6,7.1,Engineering Chemistry; Database Management Systems
+S0061,Varun Naidu,varunnaidu@gmail.com,CSM,A,19,male,1,1,1,Pending,62,70,8,5,5.8,7,3,5.3,English Communication; Machine Learning; Engineering Physics
+S0062,Pooja Iyer,poojaiyer@gmail.com,CSM,A,18,female,0,0,1,Paid,94,80,7,7,8.2,7,7,7.1,
+S0063,Chaitanya Yadav,chaitanyayadav@gmail.com,CSM,A,19,male,1,0,0,Paid,75,88,8,7,9.0,6,5,7.5,Engineering Mathematics; Artificial Intelligence
+S0064,Neha Raju,neharaju@gmail.com,CSM,A,18,female,0,0,0,Paid,90,56,8,8,8.3,6,5,7.9,Data Structures
+S0065,Nikhil Sharma,nikhilsharma@gmail.com,CSM,A,19,male,1,1,1,Paid,53,63,7,5,6.0,8,5,4.3,Engineering Physics; Probability and Statistics; Python Programming
+S0066,Ishaan Kulkarni,ishaankulkarni@gmail.com,CSM,A,19,male,1,1,0,Paid,90,77,7,7,7.4,7,7,7.2,
+S0067,Sirisha Rao,sirisharao@gmail.com,CSM,A,19,female,0,1,0,Paid,59,82,6,6,6.2,6,5,6.6,Database Management Systems
+S0068,Priya Das,priyadas@gmail.com,CSM,A,18,female,0,1,0,Pending,76,72,6,5,8.1,7,7,7.8,Engineering Chemistry
+S0069,Kavya Mehta,kavyamehta@gmail.com,CSM,A,18,female,0,0,0,Paid,80,68,6,5,8.9,6,5,8.0,Machine Learning; Database Management Systems
+S0070,Sowmya Menon,sowmyamenon@gmail.com,CSM,A,18,female,0,0,1,Paid,83,86,8,8,6.6,8,6,5.9,Artificial Intelligence; Linear Algebra
+S0071,Pooja Bhat,poojabhat@gmail.com,CSM,A,19,female,1,1,0,Pending,64,65,8,4,4.4,7,4,5.2,Engineering Chemistry; Basic Electrical Engineering; Machine Learning
+S0072,Mounika Desai,mounikadesai@gmail.com,CSM,A,19,female,0,0,0,Paid,85,70,8,7,9.3,7,7,9.1,Engineering Physics
+S0073,Anjali Yadav,anjaliyadav@gmail.com,CSM,A,19,female,0,1,1,Paid,65,67,7,6,8.1,6,5,8.4,Probability and Statistics; Data Mining
+S0074,Deepika Yadav,deepikayadav@gmail.com,CSM,A,19,female,1,0,0,Paid,64,56,6,2,4.5,6,2,5.4,Probability and Statistics; Engineering Chemistry; Basic Electrical Engineering
+S0075,Srinivas Mishra,srinivasmishra@gmail.com,CSM,A,19,male,1,0,0,Paid,84,85,6,6,8.9,6,6,7.2,
+S0076,Keerthi Das,keerthidas@gmail.com,CSM,B,19,female,0,0,0,Pending,66,86,7,5,6.9,8,8,7.1,Probability and Statistics; Machine Learning
+S0077,Ritesh Agarwal,riteshagarwal@gmail.com,CSM,B,18,male,1,1,0,Paid,58,71,7,6,6.9,8,6,6.2,Probability and Statistics; Data Mining; Artificial Intelligence
+S0078,Pranav Yadav,pranavyadav@gmail.com,CSM,B,19,male,1,0,0,Paid,74,69,6,6,8.3,7,6,7.5,Python Programming
+S0079,Rahul Gupta,rahulgupta@gmail.com,CSM,B,18,male,0,1,0,Paid,63,64,6,3,4.9,8,2,5.2,Probability and Statistics; Machine Learning; English Communication
+S0080,Sirisha Iyer,sirishaiyer@gmail.com,CSM,B,18,female,1,0,0,Paid,94,59,8,7,8.7,6,6,8.1,Engineering Chemistry
+S0081,Varsha Murthy,varshamurthy@gmail.com,CSM,B,18,female,0,1,0,Paid,69,64,8,2,4.8,7,5,4.6,Engineering Chemistry; English Communication; Machine Learning
+S0082,Naveen Goud,naveengoud@gmail.com,CSM,B,19,male,0,1,0,Paid,51,69,7,2,5.7,6,4,4.2,Engineering Physics; English Communication; Engineering Chemistry
+S0083,Pallavi Kulkarni,pallavikulkarni@gmail.com,CSM,B,19,female,1,0,0,Paid,58,81,7,6,8.5,8,8,7.8,Engineering Mathematics
+S0084,Varun Rao,varunrao@gmail.com,CSM,B,20,male,0,0,0,Paid,66,65,8,6,5.9,6,4,6.1,English Communication; Engineering Chemistry; Database Management Systems
+S0085,Nikhil Verma,nikhilverma@gmail.com,CSM,B,19,male,0,0,1,Paid,63,79,7,6,7.3,6,6,8.8,English Communication
+S0086,Vamsi Mehta,vamsimehta@gmail.com,CSM,B,18,male,0,0,0,Paid,83,75,7,6,6.8,7,6,6.2,Engineering Mathematics; Python Programming
+S0087,Tanvi Verma,tanviverma@gmail.com,CSM,B,18,female,0,1,1,Paid,71,89,6,5,9.1,8,8,8.8,Engineering Mathematics
+S0088,Abhinav Varma,abhinavvarma@gmail.com,CSM,B,18,male,0,0,0,Paid,85,72,8,8,7.7,7,7,9.1,
+S0089,Harsha Singh,harshasingh@gmail.com,CSM,B,18,male,0,1,0,Paid,91,78,7,7,7.6,6,6,7.8,
+S0090,Shreya Kumar,shreyakumar@gmail.com,CSM,B,19,female,0,0,0,Pending,85,55,7,7,7.6,7,7,7.6,
+S0091,Rakesh Rao,rakeshrao@gmail.com,CSM,B,19,male,0,1,0,Paid,61,63,8,7,7.0,6,6,8.2,Basic Electrical Engineering
+S0092,Abhinav Chowdary,abhinavchowdary@gmail.com,CSM,B,20,male,0,0,0,Paid,59,52,7,3,4.8,6,2,6.0,Engineering Physics; Engineering Mathematics; English Communication
+S0093,Arjun Reddy,arjunreddy@gmail.com,CSM,B,18,male,1,1,0,Paid,67,71,6,6,5.8,7,7,5.9,
+S0094,Sirisha Reddy,sirishareddy@gmail.com,CSM,B,18,female,0,1,0,Paid,75,59,7,7,9.2,7,6,7.4,Python Programming
+S0095,Abhinav Bhat,abhinavbhat@gmail.com,CSM,B,18,male,1,0,1,Paid,90,63,7,7,8.9,7,6,8.4,Data Mining
+S0096,Divya Naidu,divyanaidu@gmail.com,CSM,B,19,female,0,0,1,Paid,56,61,6,4,5.1,7,2,4.2,Probability and Statistics; English Communication; Data Mining
+S0097,Aditya Goud,adityagoud@gmail.com,CSM,B,18,male,1,0,0,Paid,76,94,7,6,8.3,7,6,7.8,Probability and Statistics; Python Programming
+S0098,Sanjana Desai,sanjanadesai@gmail.com,CSM,B,20,female,1,1,0,Paid,85,71,6,6,7.6,7,7,8.1,
+S0099,Vikram Agarwal,vikramagarwal@gmail.com,CSM,B,20,male,1,0,1,Paid,67,71,6,6,7.0,8,8,8.8,
+S0100,Sandeep Chowdary,sandeepchowdary@gmail.com,CSM,B,19,male,0,0,1,Paid,68,74,8,7,7.9,6,6,9.1,Probability and Statistics
+S0101,Srinivas Das,srinivasdas@gmail.com,ECE,A,20,male,0,0,0,Paid,93,87,6,6,9.1,6,5,7.9,Signals and Systems
+S0102,Divya Verma,divyaverma@gmail.com,ECE,A,18,female,1,0,0,Paid,73,56,6,4,6.0,8,8,7.3,Engineering Chemistry; Engineering Mathematics
+S0103,Kiran Iyer,kiraniyer@gmail.com,ECE,A,19,male,0,0,1,Pending,54,71,7,5,5.8,8,6,4.4,Engineering Physics; Network Analysis; Electromagnetic Theory
+S0104,Sneha Mishra,snehamishra@gmail.com,ECE,A,20,female,0,0,1,Paid,64,54,8,2,4.5,8,5,5.8,Network Analysis; Electronic Devices and Circuits; Engineering Physics
+S0105,Bhavana Yadav,bhavanayadav@gmail.com,ECE,A,18,female,0,1,1,Paid,70,57,8,8,6.4,7,6,6.5,Control Systems
+S0106,Abhinav Rao,abhinavrao@gmail.com,ECE,A,18,male,1,0,0,Pending,56,53,7,3,4.8,6,2,4.3,Engineering Physics; Network Analysis; Engineering Chemistry
+S0107,Yash Kumar,yashkumar@gmail.com,ECE,A,18,male,0,1,1,Paid,84,62,8,6,7.3,6,6,7.6,Electronic Devices and Circuits; Engineering Chemistry
+S0108,Ishaan Pillai,ishaanpillai@gmail.com,ECE,A,19,male,1,0,0,Paid,91,66,8,7,8.2,8,8,9.2,Engineering Chemistry
+S0109,Namrata Kumar,namratakumar@gmail.com,ECE,A,20,female,0,0,0,Paid,80,75,7,7,7.3,7,6,8.1,Analog Communications
+S0110,Sneha Singh,snehasingh@gmail.com,ECE,A,19,female,1,0,0,Paid,69,66,7,6,7.7,7,7,9.4,Engineering Mathematics
+S0111,Kavya Gupta,kavyagupta@gmail.com,ECE,A,19,female,0,0,0,Paid,62,77,7,5,5.9,6,5,6.6,Electronic Devices and Circuits; Engineering Chemistry; Signals and Systems
+S0112,Anjali Varma,anjalivarma@gmail.com,ECE,A,18,female,0,1,1,Paid,72,65,6,4,6.3,8,7,6.3,Electronic Devices and Circuits; Basic Electrical Engineering; Electromagnetic Theory
+S0113,Nikhil Kumar,nikhilkumar@gmail.com,ECE,A,19,male,0,0,0,Paid,76,57,7,7,7.8,8,7,8.2,Digital Electronics
+S0114,Kiran Kumar,kirankumar@gmail.com,ECE,A,18,male,1,0,0,Paid,86,71,6,6,8.0,6,5,7.8,Control Systems
+S0115,Ritesh Das,riteshdas@gmail.com,ECE,A,19,male,1,0,1,Pending,54,61,8,3,5.7,6,2,4.0,Network Analysis; Basic Electrical Engineering; Electronic Devices and Circuits
+S0116,Tarun Menon,tarunmenon@gmail.com,ECE,A,18,male,0,0,1,Paid,54,55,7,3,5.7,8,4,4.4,Engineering Physics; Engineering Chemistry; English Communication
+S0117,Pooja Raju,poojaraju@gmail.com,ECE,A,18,female,1,0,0,Paid,81,73,7,7,7.7,7,7,8.7,
+S0118,Nitika Vaspula,nitika030508@gmail.com,ECE,A,19,female,1,1,0,Pending,59,62,8,2,4.3,8,2,4.4,Basic Electrical Engineering; Engineering Chemistry; Network Analysis
+S0119,Mohan Naidu,mohannaidu@gmail.com,ECE,A,20,male,0,0,1,Paid,62,75,6,5,7.2,6,5,8.6,English Communication; Microprocessors
+S0120,Rahul Iyer,rahuliyer@gmail.com,ECE,A,18,male,1,0,1,Paid,72,84,7,5,6.1,7,5,6.0,Engineering Physics; Basic Electrical Engineering; Signals and Systems
+S0121,Rohini Babu,rohinibabu@gmail.com,ECE,A,19,female,0,1,0,Pending,56,66,6,3,5.3,6,3,5.5,Electronic Devices and Circuits; Basic Electrical Engineering; Engineering Chemistry
+S0122,Rahul Varma,rahulvarma@gmail.com,ECE,A,18,male,1,0,0,Pending,56,65,8,6,4.4,7,4,4.6,Basic Electrical Engineering; English Communication; Analog Communications
+S0123,Teja Kumar,tejakumar@gmail.com,ECE,A,18,male,1,1,0,Paid,91,68,8,8,9.0,8,7,8.9,Control Systems
+S0124,Aishwarya Desai,aishwaryadesai@gmail.com,ECE,A,18,female,0,0,0,Paid,57,62,7,7,7.2,7,6,7.9,Digital Electronics
+S0125,Aishwarya Reddy,aishwaryareddy@gmail.com,ECE,A,18,female,0,0,0,Paid,87,62,8,8,8.3,6,6,8.2,
+S0126,Aishwarya Chowdary,aishwaryachowdary@gmail.com,ECE,B,18,female,1,1,0,Paid,57,70,6,5,7.3,7,6,8.1,Basic Electrical Engineering; Analog Communications
+S0127,Bhavana Kumar,bhavanakumar@gmail.com,ECE,B,19,female,0,0,1,Paid,56,69,7,7,7.4,7,6,7.7,Electromagnetic Theory
+S0128,Varun Kulkarni,varunkulkarni@gmail.com,ECE,B,19,male,0,1,1,Pending,55,52,7,2,5.3,7,5,4.6,Engineering Physics; Electronic Devices and Circuits; English Communication
+S0129,Mohan Babu,mohanbabu@gmail.com,ECE,B,19,male,0,0,0,Paid,77,67,6,6,7.7,8,7,8.1,Microprocessors
+S0130,Rohini Das,rohinidas@gmail.com,ECE,B,19,female,0,1,1,Paid,71,54,7,3,6.0,6,4,4.5,Engineering Chemistry; Network Analysis; Basic Electrical Engineering
+S0131,Tanvi Yadav,tanviyadav@gmail.com,ECE,B,18,female,0,1,0,Paid,83,71,8,8,8.8,7,7,9.2,
+S0132,Harsha Goud,harshagoud@gmail.com,ECE,B,19,male,1,1,0,Pending,64,67,6,2,5.7,6,4,5.1,Electronic Devices and Circuits; Engineering Chemistry; Engineering Mathematics
+S0133,Sanjana Rao,sanjanarao@gmail.com,ECE,B,19,female,0,0,0,Paid,69,75,7,6,8.4,7,6,8.4,Electronic Devices and Circuits; Microprocessors
+S0134,Namrata Desai,namratadesai@gmail.com,ECE,B,20,female,0,0,0,Paid,71,57,8,7,7.0,7,6,6.1,Basic Electrical Engineering; Microprocessors
+S0135,Sneha Pillai,snehapillai@gmail.com,ECE,B,19,female,1,0,1,Paid,80,57,6,5,7.6,6,6,7.7,Basic Electrical Engineering
+S0136,Tarun Nair,tarunnair@gmail.com,ECE,B,19,male,1,1,1,Pending,68,60,6,2,4.5,8,5,4.3,Engineering Mathematics; English Communication; Engineering Physics
+S0137,Namrata Shetty,namratashetty@gmail.com,ECE,B,18,female,0,1,0,Paid,76,61,7,7,7.3,7,7,9.3,
+S0138,Rakesh Gupta,rakeshgupta@gmail.com,ECE,B,19,male,0,0,0,Paid,74,87,7,7,7.5,7,6,9.1,Signals and Systems
+S0139,Neha Naidu,nehanaidu@gmail.com,ECE,B,19,female,0,1,1,Paid,62,73,7,7,6.2,7,7,6.1,
+S0140,Lakshmi Iyer,lakshmiiyer@gmail.com,ECE,B,18,female,0,0,0,Paid,63,78,6,6,8.4,7,7,8.0,
+S0141,Pranav Kumar,pranavkumar@gmail.com,ECE,B,18,male,0,0,1,Paid,81,58,6,5,8.9,8,7,7.7,English Communication; Signals and Systems
+S0142,Rohan Kumar,rohankumar@gmail.com,ECE,B,20,male,0,0,0,Paid,71,88,6,4,6.3,6,4,6.1,Engineering Chemistry; Engineering Mathematics; Analog Communications
+S0143,Pallavi Goud,pallavigoud@gmail.com,ECE,B,19,female,0,0,0,Paid,68,59,7,7,8.1,8,8,7.2,
+S0144,Harsha Menon,harshamenon@gmail.com,ECE,B,18,male,0,1,1,Paid,62,71,8,5,4.8,6,2,4.8,Engineering Chemistry; Basic Electrical Engineering; English Communication
+S0145,Naveen Verma,naveenverma@gmail.com,ECE,B,18,male,1,0,1,Paid,87,69,6,5,7.6,6,5,8.9,Engineering Mathematics; Electromagnetic Theory
+S0146,Harsha Iyer,harshaiyer@gmail.com,ECE,B,19,male,0,0,1,Paid,66,81,6,6,8.9,8,8,7.9,
+S0147,Sandeep Kumar,sandeepkumar@gmail.com,ECE,B,19,male,1,0,0,Paid,59,63,8,7,8.8,7,7,9.1,Engineering Mathematics
+S0148,Isha Pillai,ishapillai@gmail.com,ECE,B,19,female,0,1,0,Paid,52,65,8,5,4.5,6,3,5.8,Network Analysis; Engineering Physics; Electronic Devices and Circuits
+S0149,Sai Varma,saivarma@gmail.com,ECE,B,18,male,0,0,0,Paid,84,74,8,7,7.3,7,7,7.6,Network Analysis
+S0150,Akhil Patel,akhilpatel@gmail.com,ECE,B,18,male,1,1,1,Paid,80,86,8,7,8.1,6,6,7.5,Electronic Devices and Circuits
+S0151,Sanjana Naidu,sanjananaidu@gmail.com,IT,A,18,female,1,0,0,Pending,53,52,6,4,5.1,7,2,4.8,Engineering Mathematics; Basic Electrical Engineering; Operating Systems
+S0152,Neha Yadav,nehayadav@gmail.com,IT,A,20,female,0,1,0,Paid,85,77,7,6,7.5,8,6,6.1,Data Structures; Software Engineering; Computer Organization
+S0153,Rohan Menon,rohanmenon@gmail.com,IT,A,18,male,0,0,0,Paid,57,71,6,6,8.1,8,7,8.4,Software Engineering
+S0154,Bhavana Chowdary,bhavanachowdary@gmail.com,IT,A,19,female,0,0,0,Paid,73,72,7,6,8.4,7,6,9.3,Data Structures; Information Security
+S0155,Abhinav Joshi,abhinavjoshi@gmail.com,IT,A,18,male,1,0,1,Pending,60,56,7,3,4.8,6,3,5.4,Engineering Physics; Engineering Chemistry; Data Structures
+S0156,Anjali Prasad,anjaliprasad@gmail.com,IT,A,20,female,0,1,0,Paid,82,63,7,6,7.0,7,6,6.2,Engineering Chemistry; Operating Systems
+S0157,Harshini Purthala,purthalaharshini@gmail.com,IT,A,19,female,1,1,0,Pending,63,55,8,2,5.0,8,1,4.2,Engineering Mathematics; Engineering Physics; Web Technologies
+S0158,Sowmya Agarwal,sowmyaagarwal@gmail.com,IT,A,18,female,1,0,1,Pending,88,85,7,7,8.0,6,6,8.2,
+S0159,Neha Mehta,nehamehta@gmail.com,IT,A,20,female,1,0,0,Paid,59,67,7,7,7.4,7,7,7.5,
+S0160,Shreya Verma,shreyaverma@gmail.com,IT,A,19,female,0,1,0,Pending,59,70,7,2,4.5,6,2,5.3,Engineering Chemistry; Basic Electrical Engineering; Data Structures
+S0161,Divya Shetty,divyashetty@gmail.com,IT,A,19,female,0,0,1,Paid,69,55,7,5,4.3,8,3,4.5,Engineering Chemistry; Engineering Physics; Software Engineering
+S0162,Divya Prasad,divyaprasad@gmail.com,IT,A,19,female,1,0,0,Paid,56,87,7,6,7.3,7,7,7.9,Web Technologies
+S0163,Chaitanya Raju,chaitanyaraju@gmail.com,IT,A,18,male,1,0,1,Paid,59,72,8,7,6.3,7,7,6.9,Basic Electrical Engineering
+S0164,Priya Iyer,priyaiyer@gmail.com,IT,A,19,female,1,0,0,Paid,71,58,6,5,6.2,8,7,6.0,Engineering Chemistry; Database Management Systems
+S0165,Varun Verma,varunverma@gmail.com,IT,A,20,male,1,1,1,Paid,78,60,6,4,6.8,7,5,7.0,Data Structures; Engineering Chemistry; Computer Organization
+S0166,Meera Yadav,meerayadav@gmail.com,IT,A,20,female,0,0,0,Paid,65,68,6,5,7.8,7,6,7.6,English Communication; Computer Organization
+S0167,Chaitanya Shetty,chaitanyashetty@gmail.com,IT,A,19,male,0,1,1,Pending,55,52,8,2,6.0,7,4,5.5,Basic Electrical Engineering; Engineering Physics; Web Technologies
+S0168,Sirisha Babu,sirishababu@gmail.com,IT,A,18,female,0,0,0,Pending,52,50,6,4,5.3,7,3,5.6,Engineering Physics; Engineering Chemistry; Information Security
+S0169,Nikhil Reddy,nikhilreddy@gmail.com,IT,A,18,male,0,0,0,Pending,72,66,7,4,5.1,6,3,4.7,Engineering Physics; Engineering Mathematics; Web Technologies
+S0170,Divya Reddy,divyareddy@gmail.com,IT,A,18,female,0,1,0,Pending,84,57,8,7,5.9,8,6,7.0,English Communication; Software Engineering; Computer Organization
+S0171,Namrata Goud,namratagoud@gmail.com,IT,A,19,female,0,0,0,Paid,62,83,7,7,9.1,7,7,8.2,
+S0172,Mounika Iyer,mounikaiyer@gmail.com,IT,A,18,female,1,0,0,Paid,56,59,6,6,7.3,6,5,8.3,Java Programming
+S0173,Yash Nair,yashnair@gmail.com,IT,A,18,male,0,0,0,Paid,66,62,8,5,5.8,6,3,4.2,Engineering Physics; Engineering Chemistry; Basic Electrical Engineering
+S0174,Meera Babu,meerababu@gmail.com,IT,A,19,female,0,1,0,Paid,63,81,6,6,7.6,7,7,7.9,
+S0175,Tarun Kulkarni,tarunkulkarni@gmail.com,IT,A,19,male,0,1,1,Paid,52,72,8,5,4.3,8,3,4.3,Engineering Mathematics; Basic Electrical Engineering; Web Technologies

@@ -1,0 +1,259 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style id="authGate">html{visibility:hidden}</style>
+<script>
+/* LOGIN CHECK: asks the backend if a counsellor is signed in before showing the page. GET /api/counsellor/me -> 200 or 401. */
+(function(){
+  function toLogin(){ location.replace("../index.html"); }
+  fetch("/api/counsellor/me",{credentials:"include",headers:{Accept:"application/json"}})
+    .then(function(r){ if(!r.ok) return toLogin(); var g=document.getElementById("authGate"); if(g) g.remove(); })
+    .catch(toLogin);
+})();
+</script>
+<title>Counsellor workspace</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23202c3a%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%209.5l9-4.5%209%204.5-9%204.5-9-4.5z%22/%3E%3Cpath%20d%3D%22M6.5%2012v3.8c0%201.3%202.4%202.5%205.5%202.5s5.5-1.2%205.5-2.5V12%22/%3E%3Cpath%20d%3D%22M21%209.5v5%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+/* SAME LOOK AS THE ADMIN DASHBOARD: dark navy sidebar, warm off-white page, DM Serif Display headings, DM Sans text, sage and sand accents. */
+:root{color-scheme:light;
+  --bg:#f7f6f2; --surface:#fffefb; --ink:#202c3a; --muted:#6c7480; --line:#e8e6df; --soft:#f0eee7;
+  --sage:#667a68; --sage-ink:#4a5f4d; --sage-soft:#e5ebe4; --sand:#d9b98c; --sand-soft:#f7eedf; --sand-ink:#7a5a2c;
+  --rose:#a5484f; --rose-soft:#f6e3e1; --amber:#8f5f17; --amber-soft:#f7ecd3; --blue:#3f6a8a; --blue-soft:#e2edf4;
+  --nav:#202c3a; --nav-ink:#cfd6df; --nav-active:#33435a;
+  --f-head:'DM Serif Display',Georgia,serif; --f-body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);margin:0}
+h1,h2,h3{font-family:var(--f-head);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:34px;line-height:1.15} h2{font-size:22px} h3{font:700 15px var(--f-body)}
+p{margin:0} button,input,textarea,select{font:inherit;color:inherit} button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+aside{background:var(--nav);color:var(--nav-ink);padding:22px 14px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px;color:#fff}
+.logo b{font:400 17px/1.1 var(--f-head)} .logo small{display:block;color:var(--nav-ink);font-size:11px;opacity:.8;font-family:var(--f-body)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:11px;background:none;border:0;border-radius:8px;padding:10px 12px;text-align:left;color:var(--nav-ink);font-weight:500;border-left:3px solid transparent}
+nav button:hover{background:var(--nav-active);color:#fff}
+nav button[aria-current="page"]{background:var(--nav-active);color:#fff;border-left-color:var(--sand)}
+.content{min-width:0;padding:0 28px 64px 36px}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.topr{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+main{display:flex;flex-direction:column;gap:32px;padding-top:28px;min-width:0;animation:in .25s ease}
+@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ph p{color:var(--muted);margin-top:6px;max-width:640px}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:10px}
+.crumbs button{background:none;border:0;padding:0;color:var(--sage-ink);font-weight:600}
+.muted{color:var(--muted)} .small{font-size:13px} .num{font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:8px;padding:9px 16px;font-weight:600;transition:background .15s,transform .1s}
+.btn:hover{background:#2f3e52} .btn:active{transform:translateY(1px)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.quiet{background:transparent;color:var(--ink);border-color:#d6d3c8} .btn.quiet:hover{background:var(--soft)}
+.btn.sage{background:var(--sage-ink);border-color:var(--sage-ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.c-rose{background:var(--rose-soft);color:var(--rose)} .c-amber{background:var(--amber-soft);color:var(--amber)} .c-sage{background:var(--sage-soft);color:var(--sage-ink)}
+.c-blue{background:var(--blue-soft);color:var(--blue)} .c-none{background:var(--soft);color:var(--muted)} .c-sand{background:var(--sand-soft);color:var(--sand-ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats>*{border-right:1px solid var(--line);padding:16px 20px 16px 0;margin-right:20px;display:flex;flex-direction:column}
+.stats>*:last-child{border-right:0;margin-right:0}
+.stats b{font:400 34px/1.1 var(--f-head);font-variant-numeric:tabular-nums} .stats span{color:var(--muted);font-size:13px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.5fr) 24px;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.row:hover{background:var(--soft)}
+.row .nm b{display:block} .row .nm small{color:var(--muted)}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid #cfcab9;background:none}
+.dot.held{background:var(--sage);border-color:var(--sage)} .dot.missed{background:var(--rose);border-color:var(--rose)} .dot.scheduled.has{border-color:var(--blue)}
+.risk{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:600}
+.risk i{display:inline-block;width:60px;height:6px;border-radius:99px;background:var(--soft);overflow:hidden} .risk u{display:block;height:100%}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:36px;align-items:start}
+.panel{border-top:1px solid var(--line);padding-top:16px;margin-bottom:28px}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;font-size:14px} .kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:14px} th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:600;font-size:12px}
+.sess{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.sess header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sess .meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:9px;padding:3px;margin-bottom:12px}
+.seg label{margin:0}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:8px 14px;border-radius:7px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer}
+.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(20,28,40,.15)}
+.seg input:focus-visible+span{outline:2px solid var(--sage)}
+.fld{display:block;margin-bottom:12px} .fld>span{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+input[type=text],input[type=date],input[type=tel],select,textarea{width:100%;border:1px solid #d6d3c8;border-radius:8px;background:var(--surface);padding:9px 11px;min-height:40px}
+textarea{min-height:84px;resize:vertical}
+.sform[data-st=""] .only-missed,.sform[data-st=""] .only-sum,.sform[data-st="held"] .only-missed,.sform[data-st="missed"] .only-sum{display:none}
+.note{padding:12px 14px;background:var(--soft);border-radius:8px;margin-bottom:8px}
+.note small{display:block;color:var(--muted);margin-bottom:3px}
+.log{list-style:none;margin:0;padding:0} .log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px} .log small{color:var(--muted)}
+.empty{padding:36px 0;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:22px 24px;min-width:0}
+.bul{margin:0;padding-left:18px} .bul li{margin:2px 0}
+.hist{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)} .hist li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px} .hist small{color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px} .pf small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-bottom:3px} .pf b{font-weight:500;font-size:16px;overflow-wrap:anywhere}
+.prof{padding:34px 38px}
+.banner{background:var(--sand-soft);color:var(--sand-ink);border-radius:8px;padding:10px 14px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:60}
+.toast.err{background:var(--rose)}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr} aside{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px 16px;gap:12px}
+  nav{flex-direction:row} .content{padding:0 16px 48px}
+  .cards,.pgrid{grid-template-columns:1fr} .grid2{grid-template-columns:1fr} .row{grid-template-columns:1fr 1fr;gap:6px 14px} .row>:last-child{display:none}
+  h1{font-size:28px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="app">
+  <aside>
+    <div class="logo"><svg class="ic" style="width:26px;height:26px;color:#fff" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><div><b>Student Dropout Prediction</b><small>Counsellor workspace</small></div></div>
+    <nav aria-label="Pages" id="nav"></nav>
+  </aside>
+  <div class="content">
+    <div class="top"><div class="muted small" id="topWho"></div><div class="topr"><span id="topCollege"></span><button class="btn quiet sm" id="logout" type="button">Sign out</button></div></div>
+    <main id="view" aria-live="polite"><div class="empty">Loading…</div></main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+/* HOW THIS PAGE WORKS
+   One plain-JavaScript page, no framework. D = everything this counsellor may see, loaded from GET /api/counsellor/home:
+     D.profile (own details), D.items = [{case, student}] only for students assigned to this counsellor.
+   Saving a session (with its note) calls the backend, which returns the updated item; the same data is what the administrator sees in Tracked cases.
+   Pages are chosen by the address hash:  #students   #student/CASE0001   #profile */
+const $=(q,r=document)=>r.querySelector(q);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I=(d)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON={users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.2 2.4 3.5 5.2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.7-4.2 3.7-6.5 7.5-6.5s6.8 2.3 7.5 6.5"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
+let D=null;
+const route=()=>location.hash.slice(1)||"students";
+function go(r){ if(location.hash.slice(1)===r) render(); else location.hash=r; scrollTo(0,0); }
+addEventListener("hashchange",render);
+
+async function api(path,body){
+  let res; try{ res=await fetch("/api/counsellor"+path,{method:body?"POST":"GET",credentials:"include",headers:{"Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined}); }
+  catch(e){ throw new Error("Can't reach the server. Please try again."); }
+  let j={}; try{ j=await res.json(); }catch(e){}
+  if(res.status===401){ location.replace("../index.html"); throw new Error("Please sign in."); }
+  if(!res.ok) throw new Error(j.message||"Something went wrong. Please try again.");
+  return j;
+}
+let tt; function toast(t,err){ const el=$("#toast"); el.textContent=t; el.className="toast"+(err?" err":""); el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true,3200); }
+const fmt=iso=>{ if(!iso) return ""; const d=new Date(iso+"T00:00:00"); return isNaN(d)?iso:d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); };
+const pct=p=>Math.round(p*100)+"%";
+
+/* ---------- helpers on the data ---------- */
+const item=id=>D.items.find(x=>x.case.id===id);
+function nextDate(c){ const ds=c.sessions.filter(s=>(s.status==="scheduled"&&s.date)||(s.status==="missed"&&s.next)).map(s=>s.status==="missed"?s.next:s.date).sort(); return ds[0]||null; }
+function sessChip(s){
+  if(s.status==="held") return `<span class="chip c-sage">Held · ${esc(fmt(s.date))}</span>`;
+  if(s.status==="missed") return `<span class="chip c-rose">Missed · again on ${esc(fmt(s.next))}</span>`;
+  return s.date?`<span class="chip c-blue">Scheduled · ${esc(fmt(s.date))}</span>`:`<span class="chip c-none">Not scheduled yet</span>`;
+}
+function caseChip(k){ return k.status==="completed"?'<span class="chip c-sage">Completed</span>':k.status==="in_progress"?'<span class="chip c-amber">In progress</span>':''; }
+function riskCell(s){ if(!s.predicted) return '<span class="muted">Not evaluated</span>'; const p=s.pred.p; return `<span class="risk">${pct(p)}<i><u style="width:${p*100}%;background:var(--${s.pred.flag?"sand":"sage"})"></u></i></span>`; }
+
+/* ---------- nav ---------- */
+function nav(r){ const cur=r.startsWith("student/")?"students":r;
+  $("#nav").innerHTML=[["students",ICON.users,"My students"],["profile",ICON.user,"My profile"]].map(([k,i,l])=>`<button data-go="${k}" ${k===cur?'aria-current="page"':""}>${I(i)}${l}</button>`).join(""); }
+
+/* ---------- page: my students ---------- */
+function pageStudents(){
+  const its=D.items, open=its.filter(x=>x.case.status!=="completed");
+  const done=its.reduce((n,x)=>n+x.case.sessions.filter(s=>s.status==="held").length,0);
+  const row=x=>{const s=x.student,c=x.case,nd=nextDate(c);
+    return `<button class="row" data-go="student/${esc(c.id)}">
+      <span class="nm"><b>${esc(s.name)}</b><small>${esc(s.id)} · ${esc(s.branch)}-${esc(s.section)}</small></span>
+      <span>${riskCell(s)}</span>
+      <span>${caseChip(c)}</span>
+      <span><span class="dots" aria-label="Sessions">${c.sessions.map(z=>`<i class="dot ${z.status} ${z.date?"has":""}" title="Session ${z.no}"></i>`).join("")}</span>
+        <small class="muted" style="display:block;margin-top:4px">${nd?(nd<D.today&&c.status!=="completed"?"Overdue · ":"Next · ")+esc(fmt(nd)):(c.status==="completed"?"Closed":"Pick a date")}</small></span>
+      <span class="muted">${I(ICON.chev)}</span></button>`;};
+  return `<div class="ph"><h1>My students</h1><p>Guide each student with timely conversations and thoughtful follow-up.</p></div>
+    <div class="stats"><div><b>${open.length}</b><span>Open cases</span></div><div><b>${done}</b><span>Sessions completed</span></div></div>
+    <section><div class="sech"><h2>Assigned to you</h2><button class="btn quiet sm" data-act="reload">Refresh</button></div>
+      ${its.length?`<div class="rows">${its.map(row).join("")}</div>`:'<div class="empty">No students are assigned to you yet. When your administrator assigns a student, they will appear here.</div>'}</section>`;
+}
+
+/* ---------- page: one student ---------- */
+/* ONE Session box: the date, then the note written for that date. It always works on the next session that is not done yet (3 in total). */
+function sessionBox(c){
+  const done=c.sessions.filter(z=>z.status==="held"), cur=c.sessions.find(z=>z.status!=="held"), ro=c.status==="completed";
+  const hist=done.length?`<ul class="hist">${done.map(z=>`<li><b>Session ${z.no}</b> <small>${esc(fmt(z.date))}</small><br><span class="muted">${esc(z.summary)}</span></li>`).join("")}</ul>`:"";
+  if(!cur||ro) return `<div class="card"><h2>Session</h2><p class="muted" style="margin:10px 0 12px">${ro?"This case is completed.":"All three sessions are done."}</p>${hist}</div>`;
+  return `<div class="card"><div class="sech" style="margin-bottom:8px"><h2>Session</h2><span class="chip c-blue">Session ${cur.no} of 3</span></div>
+    <form class="sform" id="sessForm" data-case="${esc(c.id)}" data-no="${cur.no}">
+      <label class="fld"><span>Date</span><input type="date" name="date" required></label>
+      <label class="fld"><span>Note</span><textarea name="summary" maxlength="1000" placeholder="What you talked about and what happens next"></textarea></label>
+      <button class="btn sage" type="submit">Submit</button>
+    </form>${hist}</div>`;
+}
+function pageStudent(id){
+  const x=item(id); if(!x) return `<div class="empty">That case was not found. <button class="btn quiet sm" data-go="students">Back to my students</button></div>`;
+  const s=x.student,c=x.case;
+  const yn=v=>v==null?"—":(v?"Yes":"No");
+  const sems=(s.sems||[]);
+  const failed=(s.failedSubjects||"").split(";").map(t=>t.trim()).filter(Boolean);
+  return `<div><div class="crumbs"><button data-go="students">My students</button>${I(ICON.chev)}<span>${esc(s.name)}</span></div>
+    <div class="ph"><h1>${esc(s.name)}</h1><p>${esc(s.id)} · ${esc(s.branch)}-${esc(s.section)} <span class="muted small">· Case ${esc(c.id)}</span></p></div></div>
+    <div class="cards">
+      <div class="card"><h2>Student</h2><dl class="kv" style="margin-top:14px">
+        <dt>Email</dt><dd>${esc(s.email||"—")}</dd><dt>Age · Gender</dt><dd>${esc(s.age??"—")} · ${esc(s.gender||"—")}</dd>
+        <dt>Hostel</dt><dd>${yn(s.hostel)}</dd><dt>Scholarship</dt><dd>${yn(s.scholarship)}</dd><dt>Fees</dt><dd>${esc(s.fee||"—")}</dd>
+        <dt>Previous marks</dt><dd>${s.prevQ==null?"—":esc(s.prevQ)+"%"}</dd>
+        ${failed.length?`<dt>Subjects failed</dt><dd><ul class="bul">${failed.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></dd>`:""}</dl></div>
+      ${sessionBox(c)}
+      <div class="card"><h2>Risk</h2><p style="margin:14px 0 8px">${riskCell(s)} ${s.predicted&&s.pred.flag?'<span class="chip c-sand">Flagged for review</span>':""}</p>
+        ${s.predicted&&s.pred.factors&&s.pred.factors.length?`<p class="muted small" style="margin-bottom:6px">Main reasons the model gave:</p><ul class="bul">${s.pred.factors.map(f=>`<li>${esc(f.factor)} <span class="muted">(${esc(f.effect)})</span></li>`).join("")}</ul>`:""}</div>
+      <div class="card"><h2>Semester results</h2>${sems.length?`<table style="margin-top:10px"><tr><th>Semester</th><th>Registered</th><th>Passed</th><th>SGPA</th></tr>${sems.map(m=>`<tr><td>${esc(m.semester)}</td><td class="num">${esc(m.registered)}</td><td class="num">${esc(m.passed)}</td><td class="num">${esc(m.sgpa)}</td></tr>`).join("")}</table>`:'<p class="muted small" style="margin-top:10px">No semester results.</p>'}</div>
+    </div>`;
+}
+
+/* ---------- page: my profile ---------- */
+/* One box, personal details only. The counsellor cannot edit it here. For the demo counsellors, gender, phone, designation, qualification,
+   office and languages are MADE-UP values (flagged is_demo in the database) and the box says so. */
+function pageProfile(){
+  const p=D.profile, g=p.gender?p.gender[0].toUpperCase()+p.gender.slice(1):"—";
+  const f=[["Name",p.name],["Counsellor ID",p.id],["Email",p.email],["Phone",p.phone||"—"],["Gender",g],["Department",(p.deptName||p.dept)+" ("+p.dept+")"],
+    ["College",p.college+(p.year?" · "+p.year:"")],["Designation",p.designation||"—"],["Qualification",p.qualification||"—"],["Office",p.office||"—"],["Languages",p.languages||"—"],["Availability",p.days.join(", ")+" · "+p.hours]];
+  return `<div class="ph"><h1>My profile</h1></div>
+    <section class="card prof"><div class="pgrid">${f.map(([k,v])=>`<div class="pf"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>
+      </section>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(!D) return;
+  const r=route(); nav(r);
+  $("#topWho").textContent=D.profile.name+" · "+D.profile.dept; $("#topCollege").textContent=D.profile.college?D.profile.college+(D.profile.year?" · "+D.profile.year:""):"";
+  const v=$("#view");
+  if(r==="profile") v.innerHTML=pageProfile();
+  else if(r.startsWith("student/")) v.innerHTML=pageStudent(r.slice(8));
+  else v.innerHTML=pageStudents();
+}
+async function load(){ D=await api("/home"); render(); }
+
+/* ---------- clicks and forms ---------- */
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
+  if(e.target.closest('[data-act="reload"]')) load().then(()=>toast("Up to date.")).catch(x=>toast(x.message,1));
+});
+$("#logout").addEventListener("click",async()=>{ try{ await api("/logout",{}); }catch(e){} location.replace("../index.html"); });
+document.addEventListener("submit",async e=>{
+  e.preventDefault(); const f=e.target, btn=f.querySelector("button[type=submit]");
+  const keep=location.hash; if(btn) btn.disabled=true;
+  try{
+    if(f.id==="sessForm"){
+      const date=f.date.value, summary=f.summary.value.trim();
+      if(!date){ toast("Enter the date.",1); return; }
+      if(summary.length<3){ toast("Write the note.",1); return; }
+      const j=await api(`/cases/${encodeURIComponent(f.dataset.case)}/sessions/${f.dataset.no}`,{status:"held",date,next:"",summary});
+      upd(j.item); toast("Saved.");
+    }
+  }catch(err){ toast(err.message,1); }
+  finally{ if(btn&&document.contains(btn)) btn.disabled=false; }
+});
+function upd(it){ const i=D.items.findIndex(x=>x.case.id===it.case.id); if(i>=0) D.items[i]=it; else D.items.push(it); render(); }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&D&&!document.activeElement.matches("textarea,input")) load().catch(()=>{}); });
+load().catch(e=>{ $("#view").innerHTML='<div class="empty">Your students did not load. Refresh the page.</div>'; });
+</script></body></html>

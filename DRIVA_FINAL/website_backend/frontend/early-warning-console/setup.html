@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>College Setup – Student Dropout Prediction</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23202c3a%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%209.5l9-4.5%209%204.5-9%204.5-9-4.5z%22/%3E%3Cpath%20d%3D%22M6.5%2012v3.8c0%201.3%202.4%202.5%205.5%202.5s5.5-1.2%205.5-2.5V12%22/%3E%3Cpath%20d%3D%22M21%209.5v5%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+:root{--bg:#f7f6f2;--surface:#fffefb;--ink:#202c3a;--muted:#6c7480;--line:#e8e6df;--soft:#f0eee7;--sage:#667a68;--sage-ink:#4a5f4d;--sage-soft:#e5ebe4;
+  --sand:#d9b98c;--sand-soft:#f7eedf;--sand-ink:#7a5a2c;--rose:#a5484f;--rose-soft:#f6e3e1;--amber:#8f5f17;--amber-soft:#f7ecd3;--blue:#3f6a8a;--blue-soft:#e2edf4;
+  --f-head:'DM Serif Display',Georgia,serif;--f-body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);margin:0}
+button,input,select{font:inherit;color:inherit} button{cursor:pointer}
+h1,h2,h3{font-family:var(--f-head);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:34px;line-height:1.15} h2{font-size:22px} h3{font:700 15px var(--f-body)}
+p{margin:0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--muted)} .small{font-size:13px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.c-rose{background:var(--rose-soft);color:var(--rose)} .c-sage{background:var(--sage-soft);color:var(--sage-ink)} .c-none{background:var(--soft);color:var(--muted)} .c-sand{background:var(--sand-soft);color:var(--sand-ink)}
+.top{background:#202c3a;color:#fff;padding:14px max(20px,4vw);display:flex;align-items:center;gap:10px}
+.logo{display:flex;gap:10px;align-items:center}
+.logo .cap{flex:none;color:#fff}
+.logo b{font:400 17px/1.1 var(--f-head)} .logo small{display:block;color:#cfd6df;font-size:11px;opacity:.8}
+main{max-width:1080px;margin:0 auto;padding:32px max(16px,4vw) 64px;display:flex;flex-direction:column;gap:22px}
+.ph p{color:var(--muted);margin-top:6px;max-width:680px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.ptitle{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fld input,.fld select{padding:8px 10px;border:1px solid #d6d3c8;border-radius:8px;background:var(--surface);color:var(--ink);font-size:15px;min-height:40px}
+.days input{min-height:0}
+.fld input:focus{outline:2px solid var(--sage);outline-offset:1px}
+.brow{display:grid;grid-template-columns:90px minmax(0,1fr) 120px;gap:10px}
+@media(max-width:560px){.brow{grid-template-columns:1fr 1fr}.brow .fld:nth-child(2){grid-column:1/-1;order:3}}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{display:flex;gap:5px;align-items:center;border:1px solid #d6d3c8;border-radius:99px;padding:4px 11px;color:var(--ink);cursor:pointer}
+.days input:checked+span{font-weight:700}
+.drop{border:1.5px dashed #c9c5b6;border-radius:10px;padding:26px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;background:var(--bg);cursor:pointer;transition:background .15s,border-color .15s}
+.drop.over,.drop:hover{border-color:var(--sage);background:var(--sage-soft)}
+.drop .ic{width:24px;height:24px;color:var(--sage-ink)}
+.file{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:8px;padding:9px 16px;font-weight:600;min-height:40px;transition:background .15s}
+.btn:hover{background:#2f3e52} .btn.lg{padding:12px 22px;font-size:16px}
+.btn.quiet{background:transparent;color:var(--ink);border-color:#d6d3c8} .btn.quiet:hover{background:var(--soft)}
+.btn.sage{background:var(--sage-ink);border-color:var(--sage-ink)} .btn.sage:hover{background:#3d4f40}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+details.guide{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+details.guide summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14px}
+details.guide .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td code,th code{font-size:12.5px}
+.issues{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.issue{background:var(--rose-soft);color:#5a2a2e;border-radius:8px;padding:8px 12px}
+.issue b{color:var(--rose)}
+.success{background:var(--sage-soft);color:var(--sage-ink);border-radius:10px;padding:12px 16px;font-weight:600;display:flex;gap:10px;align-items:center}
+.finish{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 22px;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:0 -6px 18px rgba(32,44,58,.06)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;z-index:60;max-width:90vw}
+.gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);color:var(--muted);z-index:9}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">Checking your login…</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+</defs></svg>
+
+<div class="top"><div class="logo"><svg class="cap" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><div><b>Student Dropout Prediction</b><small>College setup</small></div></div></div>
+
+<main>
+  <div class="ph"><h1>Set up your college</h1>
+    <p>Fill in your college details, then add your student and counsellor files. When everything is ready, press Enter Dashboard. We check all three parts before anything is saved.</p></div>
+  <div class="steps" id="steps"></div>
+
+  <section class="panel" id="p1"></section>
+  <section class="panel" id="p2"></section>
+  <section class="panel" id="p3"></section>
+
+  <div class="issues" id="saveErr" role="alert"></div>
+  <div class="finish">
+    <span class="muted small" id="finishHint"></span>
+    <button class="btn sage lg" id="enter" type="button">Enter Dashboard <svg class="ic"><use href="#i-arrow"/></svg></button>
+  </div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+/* =====================================================================
+   BACKEND CONNECTION – change these to match your server.
+   GET  {API_BASE}/auth/me      -> 200 {email, onboarded:true|false} (401 if not logged in)
+   POST {API_BASE}/onboarding   -> body {college, students, counsellors} (see README)
+                                   200 when everything is saved and onboarding is marked complete
+                                   400 {errors:[{section,row,column,message}]} or {message}
+   ===================================================================== */
+const CFG = { PREVIEW:false, API_BASE:"/api", ME:"/auth/me", ONBOARD:"/onboarding", LOGIN_PAGE:"../index.html", DASHBOARD:"index.html" };
+
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const norm = t => String(t ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+
+/* Accepts 2026-27, 2026-2027 or 202627. Returns the short form (2026-27), or "" if it is not a valid pair of years. */
+function normYear(v){
+  const m=/^(\d{4})-?(\d{4}|\d{2})$/.exec(String(v||"").trim());
+  if(!m) return "";
+  const a=+m[1], b=m[2];
+  if(b.length===4) return (+b===a+1) ? `${m[1]}-${b.slice(2)}` : "";
+  return ((a+1)%100===+b) ? `${m[1]}-${b}` : "";
+}
+const STATES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu and Kashmir", "Ladakh", "Puducherry", "Chandigarh", "Andaman and Nicobar Islands", "Dadra and Nagar Haveli and Daman and Diu", "Lakshadweep"];
+
+/* ---------- column definitions ---------- */
+// [key, header names accepted (normalised), meaning, format / accepted values, example]
+const STU = [
+  ["id",["id","studentid"],"Unique student ID","Text, no repeats","S0001"],
+  ["name",["name"],"Student name","Text","Rahul"],
+  ["email",["email"],"Student email","Valid email address","s0001@demo.example"],
+  ["branch",["branch"],"Department code","A short name from step 1","CSE"],
+  ["section",["section"],"Section","A section of that branch from step 1","A"],
+  ["age",["age"],"Age at enrolment","Whole number, 15–60","18"],
+  ["gender",["gender"],"Gender","male or female","male"],
+  ["hostel",["hostel"],"Hostel resident","1 = yes, 0 = no","1"],
+  ["firstGen",["firstgen"],"First-generation student","1 = yes, 0 = no","0"],
+  ["scholarship",["scholarship"],"On scholarship","1 = yes, 0 = no","1"],
+  ["fee",["fee"],"Fee payment status","Paid or Pending","Paid"],
+  ["prevQ",["prevq"],"Previous qualification %","Number, 0–100","85"],
+  ["adm",["adm"],"Admission %","Number, 0–100","90"],
+  ["s1_registered",["s1registered"],"Semester 1: subjects registered","Whole number, 0 or more","8"],
+  ["s1_passed",["s1passed"],"Semester 1: subjects passed","Whole number, not more than registered","7"],
+  ["s1_sgpa",["s1sgpa"],"Semester 1: SGPA","Number, 0–10","7.4"],
+  ["s2_registered",["s2registered"],"Semester 2: subjects registered","Whole number, 0 or more","8"],
+  ["s2_passed",["s2passed"],"Semester 2: subjects passed","Whole number, not more than registered","8"],
+  ["s2_sgpa",["s2sgpa"],"Semester 2: SGPA","Number, 0–10","7.9"],
+  ["failedSubjects",["failedsubjects","failedsubject","subjectstoclear"],"Subjects still to clear (optional column)","Names separated by semicolons; can be empty","Data Structures; DBMS",true]];
+const CNS = [
+  ["id",["id","counsellorid","counselorid"],"Unique counsellor ID","Text, no repeats","C001"],
+  ["name",["name"],"Counsellor name","Text","Prof. Nisha Verma"],
+  ["email",["email"],"Email","Valid email address","nisha.verma@college.edu"],
+  ["dept",["dept","department"],"Department","A short name from step 1","CSE"],
+  ["max",["max","maxcapacity"],"Maximum student capacity","Whole number, 1 or more","15"],
+  ["days",["days","workingdays"],"Working days","Mon-Fri, or a list like Mon,Wed,Fri","Mon-Fri"],
+  ["hours",["hours","workinghours"],"Working hours","HH:MM-HH:MM, 24-hour clock","10:00-16:00"],
+  ["status",["status"],"Availability status","Active or Inactive","Active"]];
+
+/* ---------- state ---------- */
+const F = {college:"",state:"",year:"",start:"09:30",end:"16:30",days:["Mon","Tue","Wed","Thu","Fri"],n:1,br:[{code:"",name:"",ns:1}]};
+const files = {stu:null, cns:null};          // {name, rows}
+const errs = {college:null, stu:null, cns:null}; // null = not checked yet, [] = passed
+let busy = false;
+
+/* ---------- step 1: college form (same layout as the existing form) ---------- */
+const letter = k => String.fromCharCode(65 + k);
+function renderForm(){
+  $("#p1").innerHTML = `<div class="ptitle"><h3>1. Tell us about your college</h3>${chip("college")}</div>
+   <div class="fgrid"><label class="fld">College name<input id="fc" type="text" value="${esc(F.college)}" placeholder="e.g. Sunrise Institute of Technology" autocomplete="organization"></label>
+    <label class="fld">Academic year<input id="fy" type="text" value="${esc(F.year)}" placeholder="2026-27" maxlength="9"></label>
+    <label class="fld">State where the college is<select id="fst"><option value="">Choose a state</option>${STATES.map(s=>`<option ${F.state===s?"selected":""}>${s}</option>`).join("")}</select></label>
+    <label class="fld">College starts<input id="fs" type="time" value="${esc(F.start)}"></label>
+    <label class="fld">College ends<input id="fe" type="time" value="${esc(F.end)}"></label></div>
+   <div class="fld">Working days<div class="days">${DAYS.slice(0,6).map(d=>`<label><input type="checkbox" class="fd" value="${d}" ${F.days.includes(d)?"checked":""}><span>${d}</span></label>`).join("")}</div></div>
+   <label class="fld" style="max-width:260px">How many branches does the college have?<input id="fn" type="number" min="1" max="12" value="${F.n}"></label>
+   <div style="display:flex;flex-direction:column;gap:10px">${F.br.map((b,i)=>`<div class="brow">
+     <label class="fld">Short name<input type="text" class="fbc" data-i="${i}" value="${esc(b.code)}" placeholder="ECE" maxlength="10"></label>
+     <label class="fld">Full branch name<input type="text" class="fbn" data-i="${i}" value="${esc(b.name)}" placeholder="Electronics and Communication Engineering"></label>
+     <label class="fld">Sections<input type="number" class="fbs" data-i="${i}" min="1" max="10" value="${b.ns}"></label></div>`).join("")}</div>
+   <p class="muted small">Sections are named A, B, C and so on. ${F.br.map((b,i)=>`${esc(b.code||"Branch "+(i+1))}: ${Array.from({length:b.ns},(_,k)=>letter(k)).join(", ")}`).join(" · ")}</p>
+   ${issueList(errs.college)}`;
+}
+function readForm(){
+  F.college=$("#fc").value; F.year=$("#fy").value.trim(); F.state=$("#fst").value; F.start=$("#fs").value; F.end=$("#fe").value;
+  F.days=[...document.querySelectorAll(".fd:checked")].map(x=>x.value);
+  document.querySelectorAll(".fbc").forEach(x=>F.br[+x.dataset.i].code=x.value.trim().toUpperCase());
+  document.querySelectorAll(".fbn").forEach(x=>F.br[+x.dataset.i].name=x.value);
+  document.querySelectorAll(".fbs").forEach(x=>{const v=Math.round(+x.value);F.br[+x.dataset.i].ns=v>=1&&v<=10?v:(x.value===""?1:Math.max(1,Math.min(10,v||1)))});
+}
+const branches = () => F.br.map(b=>({code:b.code, name:b.name.trim(), sections:Array.from({length:b.ns},(_,k)=>letter(k))}));
+
+function checkCollege(){
+  const e=[]; const add=(m)=>e.push({msg:m});
+  if(!F.college.trim()) add("College name is missing.");
+  if(!F.year) add("Academic year is missing.");
+  else if(!normYear(F.year)) add(`Academic year "${F.year}" should look like 2026-27.`);
+  if(!F.state) add("Choose the state where the college is.");
+  if(!F.start) add("College start time is missing.");
+  if(!F.end) add("College end time is missing.");
+  if(F.start && F.end && F.start >= F.end) add(`College end time (${F.end}) must be later than the start time (${F.start}).`);
+  if(!F.days.length) add("Select at least one working day.");
+  const seen={};
+  F.br.forEach((b,i)=>{const n=i+1;
+    if(!b.code) add(`Branch ${n}: short name is missing (for example CSE).`);
+    else if(!/^[A-Z0-9&]{1,10}$/.test(b.code)) add(`Branch ${n}: short name "${b.code}" should use only letters and numbers.`);
+    else if(seen[b.code]) add(`Branch ${n}: short name ${b.code} is already used by branch ${seen[b.code]}.`);
+    else seen[b.code]=n;
+    if(!b.name.trim()) add(`Branch ${n}${b.code?" ("+b.code+")":""}: full branch name is missing.`);
+    if(!(b.ns>=1&&b.ns<=10)) add(`Branch ${n}: number of sections must be between 1 and 10.`);
+  });
+  return e;
+}
+
+/* ---------- steps 2 and 3: file uploads ---------- */
+function guide(cols){
+  return `<details class="guide"><summary>Required columns and an example row</summary><div class="in">
+   <p class="small muted">Put the column names in the first row exactly as written (capital letters and spaces don't matter). Each row after that is one record. Extra columns are ignored.</p>
+   <div class="tw"><table><thead><tr><th>Column</th><th>Meaning</th><th>Format / accepted values</th><th>Example</th></tr></thead>
+    <tbody>${cols.map(c=>`<tr><td><code>${c[0]}</code></td><td>${c[2]}</td><td>${c[3]}</td><td>${esc(c[4])}</td></tr>`).join("")}</tbody></table></div>
+   <p class="small"><b>Example of the first two rows of your sheet</b></p>
+   <div class="tw"><table><thead><tr>${cols.map(c=>`<th><code>${c[0]}</code></th>`).join("")}</tr></thead><tbody><tr>${cols.map(c=>`<td>${esc(c[4])}</td>`).join("")}</tr></tbody></table></div>
+  </div></details>`;
+}
+function renderUpload(k){
+  const el=$(k==="stu"?"#p2":"#p3"), f=files[k], n=k==="stu"?2:3, what=k==="stu"?"student":"counsellor";
+  el.innerHTML=`<div class="ptitle"><h3>${n}. Upload your ${what} file</h3>${chip(k)}</div>
+   <p class="muted small">${k==="stu"?"One row per student. Semester 1 and 2 results go in six columns (registered, passed and SGPA for each semester).":"One row per counsellor. Departments must match the branch short names from step 1."}</p>
+   ${guide(k==="stu"?STU:CNS)}
+   ${f?`<div class="file"><div style="display:flex;gap:10px;align-items:center">${ic("file")}<div><b>${esc(f.name)}</b><br><span class="muted small">${f.count} data row${f.count===1?"":"s"}${f.sheet?` · sheet "${esc(f.sheet)}"`:""}</span></div></div>
+       <div class="actions"><label class="btn quiet" for="file-${k}">Replace file</label><button class="btn quiet" type="button" data-rm="${k}">Remove</button></div></div>`
+     :`<label class="drop" id="drop-${k}" for="file-${k}">${ic("up")}<b>Drop an Excel file here</b><span class="muted small">or click to choose one (.xlsx, .xls or .csv)</span></label>`}
+   <input type="file" id="file-${k}" accept=".xlsx,.xls,.csv" hidden>
+   ${issueList(errs[k])}`;
+  const inp=$("#file-"+k); inp.onchange=e=>{if(e.target.files[0])readFile(k,e.target.files[0]);e.target.value=""};
+  const d=$("#drop-"+k);
+  if(d){d.ondragover=d.ondragenter=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");
+    d.ondrop=e=>{e.preventDefault();d.classList.remove("over");if(e.dataTransfer.files[0])readFile(k,e.dataTransfer.files[0])}}
+  const rm=el.querySelector("[data-rm]"); if(rm) rm.onclick=()=>{files[k]=null;errs[k]=null;renderUpload(k);renderStatus()};
+}
+function readFile(k,f){
+  const ext=f.name.split(".").pop().toLowerCase();
+  if(!["xlsx","xls","csv"].includes(ext)) return toast("Please choose an .xlsx, .xls or .csv file.");
+  if(!window.XLSX) return toast("The Excel reader did not load. Check your internet connection and reload the page.");
+  f.arrayBuffer().then(buf=>{
+    let wb; try{ wb=XLSX.read(buf,{type:"array"}); }catch(e){ return toast(`"${f.name}" could not be opened. Save it again as .xlsx and retry.`); }
+    const sheet=wb.SheetNames[0], rows=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:"",raw:true,blankrows:false});
+    const count=Math.max(0,rows.slice(1).filter(r=>r.some(x=>String(x).trim()!=="")).length);
+    files[k]={name:f.name,rows,sheet:wb.SheetNames.length>1?sheet:null,count}; errs[k]=null;
+    renderUpload(k); renderStatus();
+  });
+}
+
+/* ---------- validation of the files ---------- */
+function mapHeader(head, cols, out){
+  const n=head.map(norm), map={};
+  // duplicate headers
+  const dup={}; n.forEach((h,i)=>{ if(!h) return; if(dup[h]!=null) out.push({col:String(head[i]),msg:`Column "${head[i]}" appears twice in the first row (columns ${colLetter(dup[h])} and ${colLetter(i)}). Keep only one.`}); else dup[h]=i; });
+  cols.forEach(([k,names])=>{ const i=n.findIndex(h=>names.includes(h)); map[k]=i; });
+  const missing=cols.filter(c=>map[c[0]]<0&&!c[5]).map(c=>c[0]);
+  if(missing.length) out.push({msg:`Required column${missing.length>1?"s are":" is"} missing from the first row: ${missing.join(", ")}.`});
+  return {map, ok:!missing.length};
+}
+const colLetter=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const cellStr=v=>String(v??"").trim();
+const isInt=v=>/^-?\d+$/.test(v);
+const isNum=v=>v!==""&&isFinite(+v);
+
+function checkStudents(){
+  const out=[], f=files.stu; if(!f) return {errs:[{msg:"No student file selected."}],data:[]};
+  if(f.rows.length<2) return {errs:[{msg:"The student file has no data rows under the header row."}],data:[]};
+  const {map,ok}=mapHeader(f.rows[0],STU,out); if(!ok) return {errs:out,data:[]};
+  const B=branches(), byCode={}; B.forEach(b=>{ if(b.code) byCode[b.code]=b; });
+  const codes=Object.keys(byCode), seen={}, data=[];
+  f.rows.forEach((r,ix)=>{ if(ix===0) return; if(!r.some(x=>cellStr(x)!=="")) return;
+    const row=ix+1, g=k=>cellStr(r[map[k]]), e=(col,msg)=>out.push({row,col,msg});
+    const id=g("id"), name=g("name"), email=g("email"), bc=g("branch").toUpperCase(), sec=g("section").toUpperCase();
+    if(!id) e("id","Student ID is missing.");
+    else if(seen[id.toUpperCase()]) e("id",`Student ID "${id}" is already used in row ${seen[id.toUpperCase()]}. Each student needs a unique ID.`);
+    else seen[id.toUpperCase()]=row;
+    if(!name) e("name","Student name is missing.");
+    if(!email) e("email","Email is missing.");
+    else if(!EMAIL.test(email)) e("email",`"${email}" is not a valid email address.`);
+    let b=null;
+    if(!bc) e("branch","Branch is missing.");
+    else if(!(b=byCode[bc])) e("branch",`Branch "${bc}" does not match any branch in step 1${codes.length?` (${codes.join(", ")})`:""}.`);
+    if(!sec) e("section","Section is missing.");
+    else if(b && !b.sections.includes(sec)) e("section",`Section "${sec}" is not set up for branch ${b.code} (sections ${b.sections.join(", ")}).`);
+    const age=g("age"); if(age==="") e("age","Age is missing."); else if(!isInt(age)||+age<15||+age>60) e("age",`Age "${age}" should be a whole number between 15 and 60.`);
+    const gen=g("gender").toLowerCase(); if(!gen) e("gender","Gender is missing."); else if(!["male","female"].includes(gen)) e("gender",`Gender "${g("gender")}" should be male or female.`);
+    ["hostel","firstGen","scholarship"].forEach(k=>{const v=g(k); if(v==="") e(k,`${k} is missing. Use 1 for yes or 0 for no.`); else if(v!=="0"&&v!=="1") e(k,`${k} "${v}" should be 1 (yes) or 0 (no).`)});
+    const fee=g("fee"), feeN=fee.toLowerCase(); if(!fee) e("fee","Fee status is missing."); else if(!["paid","pending"].includes(feeN)) e("fee",`Fee status "${fee}" should be Paid or Pending.`);
+    ["prevQ","adm"].forEach(k=>{const v=g(k); if(v==="") e(k,`${k==="prevQ"?"Previous qualification %":"Admission %"} is missing.`); else if(!isNum(v)||+v<0||+v>100) e(k,`"${v}" should be a number between 0 and 100.`)});
+    const sems=[];
+    [1,2].forEach(n=>{const rg=g(`s${n}_registered`),ps=g(`s${n}_passed`),sg=g(`s${n}_sgpa`); let good=true;
+      if(rg===""){e(`s${n}_registered`,`Semester ${n} subjects registered is missing.`);good=false}
+      else if(!isInt(rg)||+rg<0){e(`s${n}_registered`,`"${rg}" should be a whole number, 0 or more.`);good=false}
+      if(ps===""){e(`s${n}_passed`,`Semester ${n} subjects passed is missing.`);good=false}
+      else if(!isInt(ps)||+ps<0){e(`s${n}_passed`,`"${ps}" should be a whole number, 0 or more.`);good=false}
+      else if(isInt(rg)&&+ps>+rg){e(`s${n}_passed`,`Semester ${n}: ${ps} subjects passed is more than ${rg} registered.`);good=false}
+      if(sg===""){e(`s${n}_sgpa`,`Semester ${n} SGPA is missing.`);good=false}
+      else if(!isNum(sg)||+sg<0||+sg>10){e(`s${n}_sgpa`,`SGPA "${sg}" should be a number between 0 and 10.`);good=false}
+      if(good) sems.push({semester:n,registered:+rg,passed:+ps,sgpa:+sg});
+    });
+    data.push({id,name,email,branch:bc,section:sec,age:+age,gender:gen,hostel:+g("hostel"),firstGen:+g("firstGen"),scholarship:+g("scholarship"),
+      fee:feeN==="paid"?"Paid":"Pending",prevQ:+g("prevQ"),adm:+g("adm"),sems,failedSubjects:g("failedSubjects")});
+  });
+  if(!data.length && !out.length) out.push({msg:"The student file has no data rows under the header row."});
+  return {errs:out,data};
+}
+
+function parseDays(txt){
+  const parts=txt.split(",").map(s=>s.trim()).filter(Boolean); if(!parts.length) return null;
+  const cap=s=>s.slice(0,1).toUpperCase()+s.slice(1,3).toLowerCase(), set=new Set();
+  for(const p of parts){
+    const m=p.split("-").map(s=>cap(s.trim()));
+    if(m.length===1){ if(!DAYS.includes(m[0])) return null; set.add(m[0]); }
+    else if(m.length===2){ const a=DAYS.indexOf(m[0]), b=DAYS.indexOf(m[1]); if(a<0||b<0||a>b) return null; for(let i=a;i<=b;i++) set.add(DAYS[i]); }
+    else return null;
+  }
+  return DAYS.filter(d=>set.has(d));
+}
+function parseHours(txt){
+  const m=/^([01]?\d|2[0-3]):([0-5]\d)\s*-\s*([01]?\d|2[0-3]):([0-5]\d)$/.exec(txt); if(!m) return null;
+  const a=m[1].padStart(2,"0")+":"+m[2], b=m[3].padStart(2,"0")+":"+m[4]; return a<b?a+"-"+b:null;
+}
+function checkCounsellors(){
+  const out=[], f=files.cns; if(!f) return {errs:[{msg:"No counsellor file selected."}],data:[]};
+  if(f.rows.length<2) return {errs:[{msg:"The counsellor file has no data rows under the header row."}],data:[]};
+  const {map,ok}=mapHeader(f.rows[0],CNS,out); if(!ok) return {errs:out,data:[]};
+  const codes=branches().map(b=>b.code).filter(Boolean), seen={}, data=[];
+  f.rows.forEach((r,ix)=>{ if(ix===0) return; if(!r.some(x=>cellStr(x)!=="")) return;
+    const row=ix+1, g=k=>cellStr(r[map[k]]), e=(col,msg)=>out.push({row,col,msg});
+    const id=g("id"), name=g("name"), email=g("email"), dept=g("dept").toUpperCase(), max=g("max"), daysT=g("days"), hoursT=g("hours"), status=g("status");
+    if(!id) e("id","Counsellor ID is missing.");
+    else if(seen[id.toUpperCase()]) e("id",`Counsellor ID "${id}" is already used in row ${seen[id.toUpperCase()]}. Each counsellor needs a unique ID.`);
+    else seen[id.toUpperCase()]=row;
+    if(!name) e("name","Counsellor name is missing.");
+    if(!email) e("email","Email is missing."); else if(!EMAIL.test(email)) e("email",`"${email}" is not a valid email address.`);
+    if(!dept) e("dept","Department is missing."); else if(!codes.includes(dept)) e("dept",`Department "${dept}" does not match any branch in step 1${codes.length?` (${codes.join(", ")})`:""}.`);
+    if(max==="") e("max","Maximum student capacity is missing."); else if(!isInt(max)||+max<1) e("max",`Capacity "${max}" should be a whole number, 1 or more.`);
+    const days=daysT?parseDays(daysT):null;
+    if(!daysT) e("days","Working days are missing."); else if(!days) e("days",`Working days "${daysT}" should look like Mon-Fri or Mon,Wed,Fri.`);
+    const hours=hoursT?parseHours(hoursT):null;
+    if(!hoursT) e("hours","Working hours are missing."); else if(!hours) e("hours",`Working hours "${hoursT}" should look like 10:00-16:00, with the end later than the start.`);
+    const sN=status.toLowerCase();
+    if(!status) e("status","Availability status is missing."); else if(!["active","inactive"].includes(sN)) e("status",`Status "${status}" should be Active or Inactive.`);
+    data.push({id,name,email,dept,max:+max,cur:0,days:daysT,daysList:days||[],hours:hours||hoursT,status:sN==="active"?"Active":"Inactive",avail:`${daysT} ${hours||hoursT}`});
+  });
+  if(!data.length && !out.length) out.push({msg:"The counsellor file has no data rows under the header row."});
+  return {errs:out,data};
+}
+
+/* ---------- status + errors UI ---------- */
+function chip(k){
+  if(k==="college"){ if(errs.college&&errs.college.length) return '<span class="chip c-rose">Needs fixing</span>'; return checkCollege().length?'<span class="chip c-none">In progress</span>':'<span class="chip c-sage">Complete</span>'; }
+  if(!files[k]) return '<span class="chip c-none">No file yet</span>';
+  if(errs[k]&&errs[k].length) return '<span class="chip c-rose">Needs fixing</span>';
+  if(errs[k]) return '<span class="chip c-sage">Checked</span>';
+  return '<span class="chip c-sand">File selected</span>';
+}
+function issueList(list){
+  if(!list||!list.length) return "";
+  const MAX=60, shown=list.slice(0,MAX);
+  return `<div class="issues" role="alert"><b class="small" style="color:var(--rose)">${list.length} problem${list.length===1?"":"s"} to fix:</b>${shown.map(x=>`<div class="issue">${x.row?`<b>Row ${x.row}${x.col?`, column ${esc(x.col)}`:""}:</b> `:x.col?`<b>Column ${esc(x.col)}:</b> `:""}${esc(x.msg)}</div>`).join("")}
+   ${list.length>MAX?`<div class="muted small">…and ${list.length-MAX} more. Fix these first, then replace the file to check again.</div>`:""}</div>`;
+}
+function ready(){ return !checkCollege().length && files.stu && files.cns; }
+function renderStatus(){
+  const c=!checkCollege().length;
+  const s=(ok,t)=>`<span class="chip ${ok?"c-sage":"c-none"}">${ok?"✓ ":""}${t}</span>`;
+  $("#steps").innerHTML=s(c,"College details")+s(!!files.stu,"Student file")+s(!!files.cns,"Counsellor file");
+  $("#enter").disabled = busy || !ready();
+  const hasErr = ["college","stu","cns"].some(k=>errs[k]&&errs[k].length);
+  $("#finishHint").textContent = busy ? "Checking and saving your data…" : !ready() ? "" : hasErr ? "Fix the problems listed above, then press Enter Dashboard again." : "Everything is filled in. We'll check it all when you continue.";
+  if(!busy && !ready()) $("#finishHint").textContent =
+    `Still needed: ${[!c&&"college details",!files.stu&&"student file",!files.cns&&"counsellor file"].filter(Boolean).join(", ")}.`;
+  // refresh section chips without re-rendering inputs
+  const p1=$("#p1 .ptitle .chip"); if(p1) p1.outerHTML=chip("college");
+}
+
+/* ---------- Enter Dashboard ---------- */
+async function enter(){
+  if(busy) return; readForm();
+  $("#saveErr").innerHTML="";
+  errs.college=checkCollege();
+  const S=checkStudents(), C=checkCounsellors();
+  errs.stu=S.errs; errs.cns=C.errs;
+  renderForm(); renderUpload("stu"); renderUpload("cns"); renderStatus();
+  const first=[["college","#p1"],["stu","#p2"],["cns","#p3"]].find(([k])=>errs[k].length);
+  if(first){ document.querySelector(first[1]).scrollIntoView({behavior:"smooth",block:"start"}); toast("Some details need fixing. See the highlighted sections."); return; }
+
+  if(CFG.PREVIEW){ location.href=CFG.DASHBOARD; return; } // preview: checks passed, nothing is saved
+  busy=true; renderStatus(); const btn=$("#enter"), label=btn.innerHTML; btn.textContent="Checking and saving…";
+  const body={
+    college:{name:F.college.trim(),academicYear:normYear(F.year),state:F.state,startTime:F.start,endTime:F.end,workingDays:F.days,branches:branches()},
+    students:S.data, counsellors:C.data.map(({daysList,...c})=>({...c,workingDays:daysList}))
+  };
+  try{
+    const res=await fetch(CFG.API_BASE+CFG.ONBOARD,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)});
+    let data={}; try{data=await res.json()}catch(e){}
+    if(res.status===401){ location.replace(CFG.LOGIN_PAGE); return; }
+    if(!res.ok){
+      if(Array.isArray(data.errors)&&data.errors.length){
+        const pick=sec=>data.errors.filter(x=>x.section===sec).map(x=>({row:x.row,col:x.column,msg:String(x.message||"")}));
+        errs.college=pick("college"); errs.stu=pick("students"); errs.cns=pick("counsellors");
+        const other=data.errors.filter(x=>!["college","students","counsellors"].includes(x.section));
+        renderForm(); renderUpload("stu"); renderUpload("cns");
+        $("#saveErr").innerHTML=other.length?issueList(other.map(x=>({msg:String(x.message||"")}))):"";
+        throw new Error("The server found problems in your data. They are listed in each section.");
+      }
+      throw new Error(typeof data.message==="string"&&data.message?data.message:"Your data could not be saved. Nothing was changed. Please try again.");
+    }
+    location.href=CFG.DASHBOARD; return;
+  }catch(err){
+    const msg=err instanceof TypeError?"Can't reach the server. Nothing was saved. Please check your connection and try again.":err.message;
+    $("#saveErr").insertAdjacentHTML("afterbegin",`<div class="issue">${esc(msg)}</div>`);
+  }
+  busy=false; btn.innerHTML=label; renderStatus();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("input",e=>{ if(e.target.closest("#p1")){ readForm(); renderStatus(); if(e.target.classList.contains("fbc")) updateSectionLine(); } });
+function updateSectionLine(){ const p=$("#p1 p.muted.small"); if(p) p.innerHTML=`Sections are named A, B, C and so on. ${F.br.map((b,i)=>`${esc(b.code||"Branch "+(i+1))}: ${Array.from({length:b.ns},(_,k)=>letter(k)).join(", ")}`).join(" · ")}`; }
+document.addEventListener("change",e=>{ const t=e.target;
+  if(t.id==="fn"){ readForm(); const n=Math.max(1,Math.min(12,Math.round(+t.value)||1)); while(F.br.length<n) F.br.push({code:"",name:"",ns:1}); F.br.length=n; F.n=n; renderForm(); renderStatus(); $("#fn").focus(); }
+  if(t.classList.contains("fbs")){ readForm(); renderForm(); renderStatus(); }
+  if(t.classList.contains("fd")){ readForm(); renderStatus(); }
+});
+$("#enter").addEventListener("click",enter);
+
+/* ---------- start: only logged-in admins who haven't finished setup ---------- */
+const show=()=>{ renderForm(); renderUpload("stu"); renderUpload("cns"); renderStatus(); $("#gate").remove(); };
+if(CFG.PREVIEW) show(); else
+fetch(CFG.API_BASE+CFG.ME,{credentials:"include",headers:{Accept:"application/json"}})
+  .then(r=>{ if(!r.ok) throw 0; return r.json().catch(()=>({})); })
+  .then(me=>{ if(me.onboarded===true){ location.replace(CFG.DASHBOARD); return; }
+    renderForm(); renderUpload("stu"); renderUpload("cns"); renderStatus(); $("#gate").remove(); })
+  .catch(()=>location.replace(CFG.LOGIN_PAGE));
+}
+</script>
+</body>
+</html>

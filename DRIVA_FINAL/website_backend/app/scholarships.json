@@ -1,0 +1,70 @@
+{
+ "_readme": "Text below was supplied by the team from web summaries and has NOT been checked against the official sites, so verified stays false and the website labels every scheme 'Scheme information unverified'. After checking the official page, set verified true and fill verified_on and source_url. No eligibility rules are set because the student data has no income, category or domicile columns; eligibility is therefore never decided.",
+ "schemes": [
+  {
+   "id": "nsp",
+   "name": "National Scholarship Portal (NSP)",
+   "official_url": "https://scholarships.gov.in",
+   "verified": false,
+   "verified_on": null,
+   "source_url": null,
+   "description": "Central portal for scholarship applications. Students complete One-Time Registration (OTR), then apply for the schemes they may be eligible for. Check the portal for the current academic-year deadlines.",
+   "documents": [
+    "Aadhaar or enrolment ID and mobile number (for OTR)",
+    "Bank account seeded for Direct Benefit Transfer",
+    "Certificates required by the chosen scheme",
+    "UDID details (students with disabilities)"
+   ],
+   "steps": [
+    "Complete One-Time Registration (OTR)",
+    "Check that the bank account is Aadhaar/NPCI-seeded for DBT",
+    "Fill the form for the scheme the student may be eligible for and upload certificates",
+    "Track verification and payment on the portal"
+   ],
+   "rules": []
+  },
+  {
+   "id": "telangana-epass",
+   "name": "Telangana ePASS scholarships",
+   "official_url": "https://telanganaepass.cgg.gov.in",
+   "verified": false,
+   "verified_on": null,
+   "source_url": null,
+   "description": "Telangana's online system for scholarship applications and direct benefit transfers for eligible SC, ST, BC, EBC, Minority and Disabled Welfare students (including post-matric courses). Needs Telangana local status and a valid category certificate.",
+   "documents": [
+    "SSC hall ticket or pass details",
+    "Aadhaar details",
+    "MeeSeva caste and income certificates",
+    "Bank passbook",
+    "Study or bonafide certificates",
+    "CET allotment order (where applicable)"
+   ],
+   "steps": [
+    "Open the Telangana ePASS fresh registration for the year",
+    "Enter details and upload documents",
+    "Submit and track the application status on the portal"
+   ],
+   "rules": []
+  },
+  {
+   "id": "pm-vidyalaxmi",
+   "name": "PM-Vidyalaxmi (education loan support)",
+   "official_url": "https://pmvidyalaxmi.co.in",
+   "verified": false,
+   "verified_on": null,
+   "source_url": null,
+   "description": "A central education-loan and interest-support scheme, not a grant. Collateral-free and guarantor-free loans for students admitted on merit to listed quality institutions. Management-quota admissions are not eligible, and it cannot be combined with other government scholarships or interest subventions.",
+   "documents": [
+    "Admission letter from a listed institution",
+    "Identity and income documents asked by the bank",
+    "Fee and expense details"
+   ],
+   "steps": [
+    "Check the college is on the scheme's list",
+    "Apply on the PM-Vidyalaxmi portal or through a participating bank",
+    "Follow the bank's verification steps"
+   ],
+   "rules": []
+  }
+ ]
+}

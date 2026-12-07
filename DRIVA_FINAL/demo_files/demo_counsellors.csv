@@ -1,0 +1,9 @@
+id,name,email,dept,max,days,hours,status
+C001,Prof. Nisha Verma,nishaverma@sunrisecollege.edu,CSE,15,Mon-Fri,10:00-16:00,Active
+C002,Prof. Rajesh Kumar,rajeshkumar@sunrisecollege.edu,CSE,15,Mon-Fri,10:00-16:00,Active
+C003,Prof. Suresh Naidu,sureshnaidu@sunrisecollege.edu,CSM,15,Mon-Fri,10:00-16:00,Active
+C004,Prof. Meera Iyer,meeraiyer@sunrisecollege.edu,CSM,15,Mon-Fri,10:00-16:00,Active
+C005,Prof. Kavitha Reddy,kavithareddy@sunrisecollege.edu,ECE,15,Mon-Fri,10:00-16:00,Active
+C006,Prof. Arun Patel,arunpatel@sunrisecollege.edu,ECE,15,Mon-Fri,10:00-16:00,Active
+C007,Prof. Sanjay Gupta,sanjaygupta@sunrisecollege.edu,IT,15,Mon-Fri,10:00-16:00,Active
+C008,Prof. Deepa Nair,deepanair@sunrisecollege.edu,IT,15,Mon-Fri,10:00-16:00,Active

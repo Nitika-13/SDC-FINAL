@@ -1,0 +1,916 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style id="authGate">html{visibility:hidden}</style><script>
+/* LOGIN CHECK – asks the backend if someone is logged in before showing the dashboard.
+   Backend: GET /api/auth/me -> 200 when the session cookie is valid, 401 otherwise. */
+(function(){
+  var AUTH = { PREVIEW: false, ME: "/api/auth/me", LOGIN_PAGE: "../index.html", SETUP_PAGE: "setup.html" };
+  function toLogin(){ location.replace(AUTH.LOGIN_PAGE); }
+  if(AUTH.PREVIEW){ document.getElementById("authGate").remove(); return; }
+  fetch(AUTH.ME, { credentials: "include", headers: { "Accept": "application/json" } })
+    .then(function(r){ if(!r.ok) return toLogin(); return r.json().catch(function(){return {}}).then(function(me){ if(me.onboarded===false) return location.replace(AUTH.SETUP_PAGE); var g=document.getElementById("authGate"); if(g) g.remove(); }); })
+    .catch(toLogin);
+})();
+</script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Student Dropout Prediction</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23202c3a%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%209.5l9-4.5%209%204.5-9%204.5-9-4.5z%22/%3E%3Cpath%20d%3D%22M6.5%2012v3.8c0%201.3%202.4%202.5%205.5%202.5s5.5-1.2%205.5-2.5V12%22/%3E%3Cpath%20d%3D%22M21%209.5v5%22/%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+/* Layout: dark navy sidebar, warm off-white page, one reading column per page; thin rules instead of boxes; cards only for things you can pick. */
+:root{
+  --bg:#f7f6f2; --surface:#fffefb; --ink:#202c3a; --muted:#6c7480; --line:#e8e6df; --soft:#f0eee7;
+  --sage:#667a68; --sage-ink:#4a5f4d; --sage-soft:#e5ebe4; --sand:#d9b98c; --sand-soft:#f7eedf; --sand-ink:#7a5a2c;
+  --rose:#a5484f; --rose-soft:#f6e3e1; --amber:#8f5f17; --amber-soft:#f7ecd3; --blue:#3f6a8a; --blue-soft:#e2edf4;
+  --nav:#202c3a; --nav-ink:#cfd6df; --nav-active:#33435a;
+  --f-head:'DM Serif Display',Georgia,serif; --f-body:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);margin:0;padding-left:0;padding-right:0}
+h1,h2,h3{font-family:var(--f-head);font-weight:400;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:34px;line-height:1.15} h2{font-size:22px} h3{font:700 15px var(--f-body)}
+p{margin:0} button,input,textarea,select{font:inherit;color:inherit} button{cursor:pointer}
+a{color:var(--sage-ink);font-weight:600}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+aside{background:var(--nav);color:var(--nav-ink);padding:22px 14px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;padding-left:max(14px,env(safe-area-inset-left,0px))}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px;color:#fff}
+.logo .cap{flex:none;color:#fff}
+.logo b{font:400 17px/1.1 var(--f-head)} .logo small{display:block;color:var(--nav-ink);font-size:11px;opacity:.8;font-family:var(--f-body)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:11px;background:none;border:0;border-radius:8px;padding:10px 12px;text-align:left;color:var(--nav-ink);font-weight:500;border-left:3px solid transparent}
+nav button:hover{background:var(--nav-active);color:#fff}
+nav button[aria-current="page"]{background:var(--nav-active);color:#fff;border-left-color:var(--sand)}
+.content{min-width:0;padding:0 max(28px,env(safe-area-inset-right,0px)) 64px 36px}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);position:relative;flex-wrap:wrap}
+.topr{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+main{display:flex;flex-direction:column;gap:36px;padding-top:28px;min-width:0;animation:in .25s ease}
+@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.ph p{color:var(--muted);margin-top:6px;max-width:640px}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+.crumbs button{background:none;border:0;padding:0;color:var(--sage-ink);font-weight:600} .crumbs .ic{width:13px;height:13px}
+.muted{color:var(--muted)} .small{font-size:13px} .num{font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:8px;padding:9px 16px;font-weight:600;transition:background .15s,transform .1s}
+.btn:hover{background:#2f3e52} .btn:active{transform:translateY(1px)}
+.btn.lg{padding:12px 22px;font-size:16px}
+.btn.quiet{background:transparent;color:var(--ink);border-color:#d6d3c8} .btn.quiet:hover{background:var(--soft)}
+.btn.danger{background:transparent;color:var(--rose);border-color:var(--rose)} .btn.danger:hover{background:var(--rose-soft)}
+.btn.sage{background:var(--sage-ink);border-color:var(--sage-ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;color:var(--sage-ink);font-weight:600;padding:0;display:inline-flex;gap:6px;align-items:center}
+.link:hover{text-decoration:underline}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.c-rose{background:var(--rose-soft);color:var(--rose)} .c-amber{background:var(--amber-soft);color:var(--amber)} .c-sage{background:var(--sage-soft);color:var(--sage-ink)}
+.c-blue{background:var(--blue-soft);color:var(--blue)} .c-none{background:var(--soft);color:var(--muted)} .c-sand{background:var(--sand-soft);color:var(--sand-ink)}
+#tip{position:fixed;z-index:50;background:var(--ink);color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;max-width:260px;pointer-events:none;line-height:1.4}
+/* intro */
+/* statistics: one quiet strip */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats>*{background:none;border:0;border-right:1px solid var(--line);padding:16px 20px 16px 0;margin-right:20px;text-align:left;display:flex;flex-direction:column}
+.stats>*:last-child{border-right:0;margin-right:0}
+.stats button:hover b{text-decoration:underline}
+.stats b{font:400 34px/1.1 var(--f-head);font-variant-numeric:tabular-nums} .stats span{color:var(--muted);font-size:13px}
+/* branches */
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.carwrap{position:relative}
+.car{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding-bottom:6px}
+.car::-webkit-scrollbar{height:6px}.car::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}
+.dept{flex:1 1 220px;min-width:220px;scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s,border-color .2s}
+.car.many .dept{flex:0 0 260px}
+.dept:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(32,44,58,.09);border-color:#cfcabb} .dept:active{transform:translateY(-1px)}
+.banner{position:relative;height:112px;overflow:hidden;color:#fff}
+.banner .art{position:absolute;inset:0;transition:transform .5s} .banner svg{width:100%;height:100%;display:block}
+.dept:hover .art{transform:translateX(-10px) scale(1.05)}
+.banner b{position:absolute;left:16px;bottom:10px;font:400 38px/1 var(--f-head);letter-spacing:.03em}
+.dept .body{padding:12px 16px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
+.dept .full{font-weight:600;min-height:44px;line-height:1.35} .dept .st{color:var(--muted);font-size:13px}
+.dept .go{margin-top:6px;color:var(--sage-ink);font-weight:700;display:flex;gap:6px;align-items:center}
+.arrows{display:flex;gap:6px}
+.arrows button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.arrows button:hover{background:var(--soft)}
+/* graphs */
+.gr{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px 44px}
+.gr>section{min-width:0}
+@media(max-width:1100px){.gr{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.svgc text{font:11px var(--f-body);fill:var(--muted)}
+.hb{display:grid;grid-template-columns:48px 1fr 36px;gap:10px;align-items:center;margin:9px 0}
+.hb i{display:block;height:14px;border-radius:3px;background:var(--soft);overflow:hidden} .hb u{display:block;height:100%}
+.stack{display:flex;height:26px;border-radius:5px;overflow:hidden;margin:10px 0}
+.stack div{display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink)}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #d6d3c8;border-radius:10px}
+/* upload and setup */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.fld input,.fld select{padding:8px 10px;border:1px solid #d6d3c8;border-radius:8px;background:var(--surface);color:var(--ink)}
+.brow{display:grid;grid-template-columns:90px minmax(0,1fr) 120px;gap:10px}
+@media(max-width:560px){.brow{grid-template-columns:1fr 1fr}.brow .fld:nth-child(2){grid-column:1/-1;order:3}}
+.days{display:flex;gap:6px;flex-wrap:wrap} .days label{display:flex;gap:5px;align-items:center;border:1px solid #d6d3c8;border-radius:99px;padding:4px 11px;color:var(--ink);cursor:pointer}
+.days input:checked+span{font-weight:700}
+.lock{opacity:.45;pointer-events:none}
+.drop{border:1.5px dashed #c9c5b6;border-radius:10px;padding:26px 16px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;background:var(--bg);cursor:pointer;transition:background .15s,border-color .15s}
+.drop.over,.drop:hover{border-color:var(--sage);background:var(--sage-soft)}
+.drop .ic{width:24px;height:24px;color:var(--sage-ink)}
+.steps{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.steps b{color:var(--ink)} .steps span.on{color:var(--ink);font-weight:700}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);text-align:left;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.go{cursor:pointer} tr.go:hover td{background:#f3f1ea}
+.who b{display:block;font-weight:600} .who span{color:var(--muted);font-size:13px}
+.issues{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.issue{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:var(--rose-soft);border-radius:8px;padding:8px 12px}
+.issue.w{background:var(--amber-soft)}
+/* directory */
+.toolbar{display:flex;gap:14px 22px;flex-wrap:wrap;align-items:center}
+.tabs{display:inline-flex;border-bottom:2px solid var(--line);gap:2px}
+.tabs button{background:none;border:0;padding:8px 14px;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button:hover{color:var(--ink)} .tabs button[aria-pressed="true"]{color:var(--ink);border-color:var(--sage)}
+.seg{display:inline-flex;border:1px solid #d6d3c8;border-radius:8px;overflow:hidden}
+.seg button{background:var(--surface);border:0;padding:7px 13px;font-weight:600;color:var(--muted);border-right:1px solid #d6d3c8}
+.seg button:last-child{border:0} .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.search{position:relative;flex:1 1 220px;max-width:340px}
+.search .ic{position:absolute;left:11px;top:10px;color:var(--muted)}
+.search input[type=text]{width:100%;padding:8px 10px 8px 38px;border:1px solid #d6d3c8;border-radius:8px;background:var(--surface)}
+.risk{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.risk i{display:block;width:50px;height:5px;border-radius:9px;background:var(--soft);overflow:hidden} .risk u{display:block;height:100%}
+@media(max-width:700px){.hide-s{display:none}}
+/* profile */
+.prof{max-width:920px;display:flex;flex-direction:column;gap:0}
+.psec{padding:26px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px 32px}
+@media(max-width:760px){.psec{grid-template-columns:minmax(0,1fr)}}
+.psec>h2{font-size:19px}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px}
+dl>div{min-width:0}
+dt{color:var(--muted);font-size:13px} dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.big{font:400 36px/1.1 var(--f-head)}
+.meter{position:relative;height:9px;border-radius:9px;background:var(--soft);margin:16px 0 26px}
+.meter u{display:block;height:100%;border-radius:9px}
+.meter s{position:absolute;top:-5px;width:2px;height:19px;background:var(--ink)}
+.meter span{position:absolute;top:20px;font-size:12px;color:var(--muted);white-space:nowrap;transform:translateX(-50%)}
+.prob{display:grid;grid-template-columns:80px 1fr 52px;gap:10px;align-items:center;font-size:14px;margin:5px 0}
+.prob i{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;display:block} .prob u{display:block;height:100%;background:var(--sage)}
+.factor{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)} .factor:last-child{border:0}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px}
+.note{padding:12px 14px;background:var(--soft);border-radius:8px;margin-bottom:8px}
+/* intervention centre */
+.ov{display:flex;gap:10px 34px;flex-wrap:wrap}
+.ov div{display:flex;flex-direction:column} .ov b{font:400 30px/1.1 var(--f-head)} .ov span{color:var(--muted);font-size:13px}
+.wlay{display:block}
+.wsteps{list-style:none;margin:0 0 28px;padding:0;display:flex}
+.wsteps li{flex:1 1 0;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:13px;color:var(--muted);min-width:0}
+.wsteps li::after{content:"";position:absolute;top:15px;left:calc(50% + 22px);right:calc(-50% + 22px);height:1px;background:#d6d2c4}
+.wsteps li:last-child::after{display:none}
+.wsteps .wi{width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--muted);flex:none;position:relative;z-index:1}
+.wsteps .wi .ic{width:15px;height:15px}
+.wsteps li button{background:none;border:0;color:inherit;font:inherit;padding:0}
+.wsteps li.done .wi{background:var(--sage-soft);color:var(--sage-ink)} .wsteps li.now .wi{background:var(--ink);color:#fff}
+.wsteps li.now,.wsteps li.now button{color:var(--ink);font-weight:700}
+.pick{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.pick>button,.pick>label{display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 6px;text-align:left;width:100%;cursor:pointer}
+.pick>button:hover,.pick>label:hover{background:#f3f1ea} .pick .on{background:var(--sage-soft)}
+.pick>label{justify-content:flex-start;align-items:flex-start;gap:12px} .pick label span.d{display:block;color:var(--muted);font-size:13px}
+.pick .off{opacity:.55;cursor:not-allowed}
+.dsec{border-top:1px solid var(--line);padding:14px 0 6px} .dsec h3{margin-bottom:6px}
+textarea{width:100%;resize:vertical;line-height:1.65;border:1px solid transparent;border-radius:8px;padding:8px 10px;background:var(--bg);min-height:70px}
+textarea:hover,textarea:focus{border-color:#d6d3c8;background:var(--surface)}
+input[type=text],input[type=date],input[type=time],input[type=number]{border:1px solid #d6d3c8;border-radius:8px;padding:8px 10px;background:var(--surface);min-width:0}
+.confirm{border:1px solid var(--sand);background:var(--sand-soft);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.success{background:var(--sage-soft);color:var(--sage-ink);border-radius:10px;padding:12px 16px;font-weight:600;display:flex;gap:10px;align-items:center}
+.cap td,.cap th{padding:9px 8px}
+.tg{display:grid;grid-template-columns:minmax(0,1fr)} .tg.open{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 32px;align-items:start}
+.cpanel{border:1px solid var(--line);border-radius:10px;padding:18px 20px;background:var(--surface);position:sticky;top:12px}
+@media(max-width:1000px){.tg.open{grid-template-columns:minmax(0,1fr)} .cpanel{position:static}}
+.x{background:none;border:0;font-size:26px;line-height:1;color:var(--muted);cursor:pointer;padding:0 6px;border-radius:6px} .x:hover{color:var(--ink);background:var(--soft)}
+.minbar{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface)} .minbar b{font:400 18px var(--f-head)}
+.snap{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px;margin:10px 0 0} .snap dt{font-size:12px;color:var(--muted)} .snap dd{margin:0;font-weight:600}
+.sbar{display:flex;gap:4px;flex-wrap:wrap} .sbar>*{flex:1 1 140px;text-align:center;padding:9px 14px;border-radius:8px;font:600 13px var(--f-body);background:var(--soft);color:var(--muted);border:1px solid transparent}
+.sbar .done{background:var(--sage-soft);color:var(--sage-ink)} .sbar .now{background:var(--ink);color:#fff}
+.sbar button{background:var(--surface);color:var(--ink);border:1px dashed var(--sage);cursor:pointer} .sbar button:hover{background:var(--sage-soft)}
+.timeline{list-style:none;margin:0;padding:0 0 0 20px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.timeline li{position:relative} .timeline li::before{content:"";position:absolute;left:-27px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--sage);border:2px solid var(--bg)}
+.timeline li.next::before{background:var(--bg);border-color:var(--sage)} .timeline small{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;z-index:60;max-width:90vw}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px max(16px,env(safe-area-inset-left,0px))}
+  nav{flex-direction:row;overflow-x:auto;width:100%;order:3} nav button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent} nav button[aria-current="page"]{border-bottom-color:var(--sand)}
+  .content{padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+  h1{font-size:28px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* analytics palette and charts */
+:root{--c-navy:#243447;--c-teal:#3997A8;--c-grn:#718875;--c-amb:#D9AD70;--c-red:#C87575;--c-gry:#E8E7E1}
+.cg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px} .cg>section{min-width:0} .cg .wide{grid-column:1/-1}
+@media(max-width:900px){.cg{grid-template-columns:minmax(0,1fr)}}
+.rb{display:grid;grid-template-columns:96px minmax(0,1fr) 78px;gap:12px;align-items:center;margin:10px 0}
+.rb>b{font-weight:700;color:var(--c-navy);overflow:hidden;text-overflow:ellipsis}
+.rb .tr{display:flex;height:32px;border-radius:6px;overflow:hidden;background:var(--c-gry)}
+.rb .tr div{display:grid;place-items:center;font-size:12px;font-weight:700;min-width:0;transition:width .5s}
+.mb{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin:12px 0} .mb>b{font-weight:700;color:var(--c-navy)} .mb>b.fl{font-weight:500;font-size:14px}
+.bar{position:relative;height:20px;border-radius:5px;background:var(--c-gry);margin:3px 0;display:flex;align-items:center;overflow:hidden}
+.bar u{display:block;height:100%;border-radius:5px;transition:width .5s} .bar span{position:absolute;right:8px;font-size:12px;font-weight:700;color:var(--c-navy)}
+.cg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px} .sc h3{font-size:16px;margin:0 0 10px}
+.kp{display:flex;gap:28px;margin-bottom:12px} .kp b{display:block;font:400 28px var(--f-head);color:var(--c-navy)} .kp span{font-size:12px;color:var(--muted)}
+#dana{margin:6px 0 30px}
+@media(max-width:560px){.rb,.mb{grid-template-columns:64px minmax(0,1fr)} .rb>span{grid-column:2}}
+
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:14px;margin-top:6px} .rgc{text-align:center} .rgc svg{width:100%;max-width:124px;height:auto}
+
+/* counsellors + modal */
+.cons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1280px){.cons{grid-template-columns:repeat(3,minmax(0,1fr))}} @media(max-width:960px){.cons{grid-template-columns:repeat(2,minmax(0,1fr))}} @media(max-width:560px){.cons{grid-template-columns:minmax(0,1fr)}}
+.cc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.cc:hover,.cc:focus-visible{border-color:#cfc9b8;box-shadow:0 4px 14px rgba(32,48,68,.08)} .cc.off{background:#f3f1ea}
+.cc-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start} .cc-h h3{font-size:16px;margin:0;overflow-wrap:anywhere}
+.cc-d{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0} .cc-d dt{font-size:12px;color:var(--muted)} .cc-d dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere;font-size:13.5px}
+.cc-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto} .btn.sm{padding:6px 11px;font-size:13px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #9aa3ad;border-top-color:#111;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.progbox{display:inline-block;background:#111;color:#fff;border-radius:6px;padding:6px 12px;font-size:13px;margin-left:10px;font-variant-numeric:tabular-nums}
+.navarrows{display:flex;gap:6px;margin-right:12px}.navarrows .btn{padding:5px 10px;line-height:1}
+.meter{height:10px;border-radius:99px;background:var(--c-gry);overflow:hidden} .meter i{display:block;height:100%;border-radius:99px;background:var(--c-grn);transition:width .4s} .meter.high i{background:var(--c-amb)} .meter.full i{background:var(--c-red)}
+.modal{position:fixed;inset:0;background:rgba(32,48,68,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow:auto;z-index:50} .modal[hidden]{display:none}
+.mbox{background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:560px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px} .mh h2{margin:0;font-size:22px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px} @media(max-width:560px){.fg{grid-template-columns:1fr}}
+.fg label,.fl>span{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600} .fl{display:block;margin-bottom:12px}
+.fi{width:100%;border:1px solid #d6d3c8;border-radius:8px;padding:9px 11px;background:var(--surface);font:inherit;color:var(--ink)} .fi.sm{width:auto;max-width:210px;padding:6px 8px;font-size:13px}
+.fi[readonly]{background:var(--bg);color:var(--muted)}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .dchip input{position:absolute;opacity:0} .dchip span{display:inline-block;padding:6px 12px;border:1px solid #d6d3c8;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer} .dchip input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)} .dchip input:focus-visible+span{outline:2px solid var(--c-teal);outline-offset:2px}
+.ferr{display:none;color:var(--rose);background:var(--rose-soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px} .ferr:not(:empty){display:block}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.pf{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin:0} .pf dt{font-size:12px;color:var(--muted)} .pf dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.fbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:0 0 16px} .fgp{display:flex;flex-direction:column;gap:5px;min-width:0} .fgp>span{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px} .fgp.grow{flex:1 1 220px} .fgp .search{max-width:none;flex:none;width:100%} .fgp.grow{min-width:220px} .fbar{margin-bottom:18px} .fgp select.fi{min-width:150px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M16 5.2a3 3 0 0 1 0 5.6M18 14.3c1.7.7 2.7 2.3 3 4.7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <aside>
+    <div class="logo"><svg class="cap" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><div><b>Student Dropout Prediction</b></div></div>
+    <nav aria-label="Main pages" id="nav"></nav>
+  </aside>
+  <div class="content">
+    <div class="top">
+      <div class="navarrows"><button class="btn quiet sm" data-act="hback" aria-label="Go back" title="Back">&larr;</button><button class="btn quiet sm" data-act="hfwd" aria-label="Go forward" title="Forward">&rarr;</button></div>
+      <div class="topr"><span id="topCollege"></span><button class="btn quiet sm" data-act="logout">Sign out</button></div>
+    </div>
+    <main id="view" aria-live="polite"></main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div><div class="modal" id="modal" hidden></div><div id="tip" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* HOW THIS PAGE WORKS (read this first)
+   This is the dashboard. It is plain JavaScript with no framework.
+   - S = students, C = counsellors, K = intervention cases, SETUP = the college's departments and timings.
+     All four are loaded from the backend once, at the very bottom of this script ("start"), by api("/state").
+   - render() draws the page from S, C, K. Whenever data changes, we change the variable and call render() again.
+   - api(path, body) is the ONLY way this page talks to the server. Every save goes through it.
+     Predictions   -> remotePredict()      -> POST /api/students/predict
+     Support plan  -> case "sendEmail"     -> POST /api/cases/plan
+     Counsellor    -> assignCase()         -> POST /api/cases/assign
+     Sign out      -> case "logout"        -> POST /api/auth/logout
+   - Clicks are handled in one place: the big switch(a) under "events", where each case matches a data-act="..." button. */
+/* ================= constants ================= */
+const TONES=["#243447","#4f6451","#8a6a3e","#3f6482","#6d4a59","#5f5740","#4a5672","#85533f"];
+const REQ=[["student_id","Student ID",["studentid","id","rollno","rollnumber","regno","registrationnumber","admissionnumber"]],["name","Student name",["name","studentname","fullname"]],
+ ["branch","Branch",["branch","department","dept","course","stream"]],["section","Section",["section","sec","class","division"]],
+ ["s1_registered","Semester 1: subjects registered",["semester1registered","sem1registered","s1registered","sem1enrolled","semester1enrolled","1stsemregistered","curricularunits1stsemenrolled"]],
+ ["s1_passed","Semester 1: subjects passed",["semester1passed","sem1passed","s1passed","sem1approved","semester1approved","curricularunits1stsemapproved"]],
+ ["s1_sgpa","Semester 1: SGPA",["semester1sgpa","sem1sgpa","s1sgpa","sem1grade","semester1grade","curricularunits1stsemgrade"]],
+ ["s2_registered","Semester 2: subjects registered",["semester2registered","sem2registered","s2registered","sem2enrolled","semester2enrolled","2ndsemregistered","curricularunits2ndsemenrolled"]],
+ ["s2_passed","Semester 2: subjects passed",["semester2passed","sem2passed","s2passed","sem2approved","semester2approved","curricularunits2ndsemapproved"]],
+ ["s2_sgpa","Semester 2: SGPA",["semester2sgpa","sem2sgpa","s2sgpa","sem2grade","semester2grade","curricularunits2ndsemgrade"]]];
+const OPT=[["email","Email",["email","emailid","mail"]],["gender","Gender",["gender","sex"]],["age","Age at enrolment",["age","ageatenrollment","ageatenrolment"]],
+ ["prevQ","Previous qualification %",["previousqualificationpercent","previousqualification","tenthpercent","intermediatepercent"]],["adm","Admission marks %",["admissionpercent","admissiongrade","admissionmarks","eamcet"]],["fee","Fee status",["feestatus","fee","feesdue","tuitionfeesuptodate"]]];
+const FOCUS=["Revision","Practice problems","Concept clarity","Time management","Exam preparation"];
+const TYPES=[
+ {id:"acad",t:"Academic Improvement Plan"},
+ {id:"time",t:"General Study Timetable"},
+ {id:"schol",t:"Scholarship and Financial Assistance"},
+ {id:"none",t:"Resolved through counselling (no email needed)"}];
+const NAT=[
+ {n:"National Scholarship Portal (NSP)",link:"https://scholarships.gov.in",info:"Central and some state scholarships, applied for online each year."},
+ {n:"PM-Vidyalaxmi",link:"https://pmvidyalaxmi.co.in",info:"Education loan support for students in listed institutions."}];
+const REGIONS={
+ "Telangana":[{n:"Telangana ePASS",link:"https://telanganaepass.cgg.gov.in",info:"Telangana government portal for scholarships and fee reimbursement."}],
+ "Andhra Pradesh":[{n:"Jnanabhumi (Andhra Pradesh)",link:"https://jnanabhumi.ap.gov.in",info:"Andhra Pradesh government scholarship portal."}],
+ "Karnataka":[{n:"State Scholarship Portal (Karnataka)",link:"https://ssp.postmatric.karnataka.gov.in/CA/",info:"Karnataka government post-matric scholarship portal."}],
+ "Uttar Pradesh":[{n:"Scholarship portal (Uttar Pradesh)",link:"https://scholarship.up.gov.in",info:"Uttar Pradesh government scholarship portal."}],
+ "West Bengal":[{n:"Swami Vivekananda Merit-cum-Means Scholarship",link:"https://svmcm.wb.gov.in",info:"West Bengal government merit-cum-means scholarship."}]};
+const schemesFor=r=>[...(REGIONS[r]||[]),...NAT];
+function scholDocs(){return"What you usually need to apply:\n- Aadhaar card\n- Previous year marksheet or admission proof\n- Income certificate\n- Caste certificate, if the scheme asks for it\n- Bank account details (account linked to Aadhaar)\n- Fee receipt or bonafide certificate from the college\nThe exact list depends on the scheme and the state. Please check each official website before applying."}
+function scholText(region,intro){return(intro?intro+"\n\n":"")+"What you usually need to apply:\n- Aadhaar card\n- Previous year marksheet or admission proof\n- Income certificate\n- Caste certificate, if the scheme asks for it\n- Bank account details (account linked to Aadhaar)\n- Fee receipt or bonafide certificate from the college\nThe exact list depends on the scheme and the state. Please check each official website before applying.\n\nWhere to apply"+(REGIONS[region]?" ("+region+" and national)":" (national schemes)")+":\n"+schemesFor(region).map(x=>"- "+x.n+": "+x.link+"\n  "+x.info).join("\n")}
+const SNAMES=["Dr. Anjali Verma","Prof. Rohit Kulkarni","Ms. Sneha Pillai","Mr. Deepak Reddy","Dr. Meera Iyer","Prof. Ravi Kumar","Ms. Kavya Rao","Mr. Anil Naidu","Dr. Lakshmi Pillai","Prof. Suresh Goud","Mrs. Divya Nair","Mr. Vikram Joshi","Dr. Harini Bhat","Prof. Kiran Reddy","Ms. Swathi Das","Mr. Naveen Patel","Dr. Pooja Menon","Prof. Arjun Sharma","Ms. Tanvi Desai","Mr. Rohan Gupta"];
+/* ================= state ================= */
+let S=[],C=[],K=[],TODAY="2026-11-25",SETUP=null,DEMO=null,PREDS={};
+const st={dtab:"risk",scope:{branch:null,status:"all"},section:"all",sem:1,q:"",limit:15,pid:null,predicting:null,
+ fresh:{ask:false,form:null,saved:false},up:null,upStage:0,upDone:null,
+ f:{fee:"all",cs:"all"},wiz:{},modal:null};
+resetWiz();
+const $=s=>document.querySelector(s), esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const pct=(x,d=1)=>(x*100).toFixed(d)+"%", byId=id=>S.find(s=>s.id===id), tone=i=>TONES[i%TONES.length];
+const brIdx=c=>SETUP.branches.findIndex(b=>b.code===c), brOf=c=>SETUP.branches.find(b=>b.code===c);
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
+document.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]"),b=$("#tip");if(!t){b.hidden=true;return}b.textContent=t.dataset.tip;b.hidden=false;const r=t.getBoundingClientRect();b.style.left=Math.min(innerWidth-270,Math.max(8,r.left+r.width/2-130))+"px";b.style.top=(r.top-b.offsetHeight-8>0?r.top-b.offsetHeight-8:r.bottom+8)+"px"});
+document.addEventListener("focusin",e=>{if(e.target.closest("[data-tip]"))document.dispatchEvent(new MouseEvent("mouseover",{bubbles:true}))});
+/* ================= derived ================= */
+const flagged=s=>s.predicted&&s.pred.flag;
+const casesOf=id=>K.filter(k=>k.sid===id), activeCase=id=>casesOf(id).find(k=>k.status!=="completed");
+const outChip=o=>`<span class="chip c-${o==="Dropout"?"rose":o==="Graduate"?"sage":"blue"}">${o}</span>`;
+function riskCell(s){if(!s.predicted)return'<span class="muted">Not evaluated</span>';const p=s.pred.p;return`<span class="risk">${pct(p)}<i><u style="width:${p*100}%;background:var(--${s.pred.flag?"sand":"sage"})"></u></i></span>`}
+/* ================= routing ================= */
+const route=()=>location.hash.slice(1)||"dashboard";
+function go(r){if(location.hash.slice(1)===r)render();else location.hash=r;scrollTo(0,0)}
+addEventListener("hashchange",render);
+/* Back and forward arrows use the browser history. Moving through the Intervention Centre steps adds history entries too,
+   so Back returns to the previous step of the page and not only to the previous page. */
+function wizPush(){try{history.pushState({wz:st.wiz.step,sid:st.wiz.sid},"")}catch(e){}}
+addEventListener("popstate",e=>{const w=st.wiz;if(e.state&&e.state.wz&&w&&w.sid&&e.state.sid===w.sid&&!w.sent&&!w.busy){w.step=Math.min(e.state.wz,w.email?7:w.secs&&w.secs.length?6:4);render()}});
+function setScope(branch,status){st.f={fee:"all",cs:"all"};st.scope={branch,status};st.section="all";st.q="";st.limit=15;go("branch")}
+function nav(r){const it=[["dashboard","grid","College Dashboard"],["counsellors","users","Counsellors"],["interventions","heart","Intervention Centre"]];
+  const cur=r==="branch"||r==="student"?"dashboard":r;$("#nav").innerHTML=it.map(([k,i,l])=>`<button data-act="nav" data-r="${k}" ${k===cur?'aria-current="page"':""}>${ic(i)}${l}</button>`).join("")}
+function render(){const r=route();nav(r);$("#topCollege").textContent=SETUP?.college?SETUP.college+" · "+SETUP.year:"";
+  const v=$("#view");
+  if(r==="dashboard"){v.innerHTML=pageDash();afterDash()}
+  else if(r==="branch"&&st.scope.branch&&brOf(st.scope.branch))v.innerHTML=pageDir();
+  else if(r==="student"&&byId(st.pid))v.innerHTML=pageProfile(byId(st.pid));
+  else if(r==="counsellors")v.innerHTML=pageCons();
+  else if(r==="interventions")v.innerHTML=pageInterv();
+  else{location.hash="dashboard"}}
+/* ================= dashboard ================= */
+function art(i){const b=i%4,l=(d,o=.22)=>`<path d="${d}" stroke="#fff" stroke-opacity="${o}" stroke-width="1.5" fill="none"/>`,c=(x,y,r=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".38"/>`;let g="";
+  if(b===0){g=l("M0 32h70l16 16h74M0 76h44l22-22h56l16 16h112M210 0v42l22 22h100M130 112V82l18-18h50")+l("M240 112V88l16-16h70",.14)+[[70,32],[160,48],[44,76],[122,54],[210,42],[232,64],[148,64]].map(p=>c(...p)).join("")}
+  if(b===1){const L=[[190,[20,44,68,92]],[246,[32,56,80]],[302,[44,68]]];for(let k=0;k<2;k++)for(const a of L[k][1])for(const z of L[k+1][1])g+=l(`M${L[k][0]} ${a}L${L[k+1][0]} ${z}`,.15);L.forEach(([x,ys])=>ys.forEach(y=>g+=c(x,y,4)))}
+  if(b===2){[32,54,42,72,60,88,68,96].forEach((v,k)=>g+=`<rect x="${150+k*22}" y="${112-v}" width="14" height="${v}" fill="#fff" fill-opacity="${.1+k*.025}"/>`);g+=l("M150 72L172 52L194 64L216 36L238 46L260 24L282 32L304 14",.42)}
+  if(b===3){for(let r=30;r<=170;r+=28)g+=`<circle cx="320" cy="112" r="${r}" stroke="#fff" stroke-opacity="${.28-r/900}" stroke-width="1.5" fill="none"/>`;for(let a=190;a<=265;a+=15){const t=a*Math.PI/180;g+=l(`M320 112L${(320+190*Math.cos(t)).toFixed(0)} ${(112+190*Math.sin(t)).toFixed(0)}`,.13)}}
+  return`<svg viewBox="0 0 320 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`}
+/* ================= analytics ================= */
+const BANDS=[["high","High risk","var(--c-red)","var(--c-navy)"],["med","Medium risk","var(--c-amb)","var(--c-navy)"],["low","Low risk","var(--c-grn)","#fff"],["na","Not evaluated","var(--c-gry)","var(--c-navy)"]];
+const bandOf=s=>!s.predicted?"na":s.pred.p>=s.pred.thr?"high":s.pred.p>=s.pred.thr/2?"med":"low";
+const countBands=g=>{const c={high:0,med:0,low:0,na:0};g.forEach(s=>c[bandOf(s)]++);return c};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, sum=a=>a.reduce((x,y)=>x+y,0);
+const bandLegend=()=>`<div class="legend">${BANDS.map(([,l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>`;
+function riskByDept(){
+  if(!SETUP.branches.length||!S.length)return'<div class="empty">No students yet. This chart fills in after students are imported.</div>';
+  const rows=SETUP.branches.map(b=>{const g=S.filter(s=>s.branch===b.code);return{b,g,c:countBands(g)}}).filter(r=>r.g.length).sort((a,b)=>b.c.high-a.c.high||b.c.med-a.c.med);
+  return rows.map(({b,g,c})=>`<div class="rb"><b>${esc(b.code)}</b><div class="tr" role="img" aria-label="${esc(b.code)}: ${c.high} high, ${c.med} medium, ${c.low} low risk, ${c.na} not evaluated">${BANDS.map(([k,l,col,tx])=>c[k]?`<div style="width:${c[k]/g.length*100}%;background:${col};color:${tx}" data-tip="${esc(b.code)} · ${l}: ${c[k]} of ${g.length} students (${pct(c[k]/g.length,0)})">${c[k]/g.length>=.07?c[k]:""}</div>`:"").join("")}</div><span class="num muted small">${c.high} high</span></div>`).join("")
+   +bandLegend()}
+function semStats(kind){
+  return SETUP.branches.map(b=>{const g=S.filter(s=>s.branch===b.code);
+    const v=[1,2].map(n=>{const h=g.filter(s=>s.sems[n-1]);if(!h.length)return null;
+      const reg=sum(h.map(s=>s.sems[n-1].registered));return reg?{x:sum(h.map(s=>s.sems[n-1].passed))/reg*100,n:h.length}:null});
+    return{b,v}}).filter(r=>r.v.some(Boolean))}
+const NORES='<div class="empty">No semester results yet. This chart fills in after students are imported.</div>';
+function passRings(){
+  const rows=semStats("pass");if(!rows.length)return NORES;
+  const arc=(r,x,col,tip)=>{const C=2*Math.PI*r,l=Math.max(0,Math.min(100,x))/100*C;return`<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--c-gry)" stroke-width="9"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${l} ${C-l}" transform="rotate(-90 60 60)" data-tip="${tip}"/>`};
+  return`<div class="rg">${rows.map(({b,v})=>`<div class="rgc"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(b.code)} subjects passed">${v[0]?arc(50,v[0].x,"var(--c-navy)",`${esc(b.code)} · Semester 1: ${v[0].x.toFixed(0)}% of registered subjects passed`):""}${v[1]?arc(35,v[1].x,"var(--c-teal)",`${esc(b.code)} · Semester 2: ${v[1].x.toFixed(0)}% of registered subjects passed`):""}<text x="60" y="66" text-anchor="middle" style="font:400 18px var(--f-head);fill:var(--c-navy)">${esc(b.code)}</text></svg>
+    <span class="num small"><b style="color:var(--c-navy)">${v[0]?v[0].x.toFixed(0)+"%":"–"}</b> · <b style="color:var(--c-teal)">${v[1]?v[1].x.toFixed(0)+"%":"–"}</b></span></div>`).join("")}</div>
+   <div class="legend"><span><i style="background:var(--c-navy)"></i>Outer ring: Semester 1</span><span><i style="background:var(--c-teal)"></i>Inner ring: Semester 2</span></div>`}
+const DTABS=[["risk","Risk Distribution"],["sem","Semester Performance"],["gender","Gender-wise Outcomes"],["factors","Risk Factors"]];
+function danaRisk(g){
+  const c=countBands(g),ev=g.length-c.na,R=58,Cc=2*Math.PI*R;let off=0,h="";
+  BANDS.forEach(([k,l,col])=>{if(!c[k])return;const len=c[k]/g.length*Cc;h+=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${col}" stroke-width="22" stroke-dasharray="${len} ${Cc-len}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)" data-tip="${l}: ${c[k]} of ${g.length} students (${pct(c[k]/g.length,0)})"/>`;off+=len});
+  return`<div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 160 160" width="170" height="170" role="img" aria-label="${ev} of ${g.length} students evaluated, by risk group">${h}<text x="80" y="78" text-anchor="middle" style="font:400 ${String(ev+"/"+g.length).length>5?22:28}px var(--f-head);fill:var(--c-navy)">${ev}/${g.length}</text><text x="80" y="96" text-anchor="middle" style="font:12px var(--f-body);fill:var(--muted)">evaluated</text></svg>
+   <div class="legend" style="flex-direction:column;margin:0;gap:8px">${BANDS.map(([k,l,col])=>`<span><i style="background:${col}"></i>${l} <b class="num">${c[k]}</b> <span class="muted">(${pct(c[k]/g.length,0)})</span></span>`).join("")}</div></div>`}
+function danaSem(g){
+  const mx=Math.max(1,...g.flatMap(s=>s.sems.map(m=>m.registered)));
+  const cards=[1,2].map(n=>{const h=g.filter(s=>s.sems[n-1]);if(!h.length)return`<div class="sc"><h3>Semester ${n}</h3><p class="muted small">No results recorded.</p></div>`;
+    const reg=mean(h.map(s=>s.sems[n-1].registered)),pas=mean(h.map(s=>s.sems[n-1].passed)),rate=sum(h.map(s=>s.sems[n-1].passed))/Math.max(1,sum(h.map(s=>s.sems[n-1].registered))),sg=mean(h.map(s=>s.sems[n-1].sgpa));
+    return`<div class="sc"><h3>Semester ${n} <span class="muted small">${h.length} students</span></h3>
+     <div class="kp"><div><b class="num">${sg.toFixed(2)}</b><span>Average SGPA</span></div><div><b class="num">${pct(rate,0)}</b><span>Subjects passed</span></div></div>
+     <div class="bar" data-tip="Semester ${n}: students registered for ${reg.toFixed(1)} subjects on average"><u style="width:${reg/mx*100}%;background:var(--c-navy)"></u><span class="num">${reg.toFixed(1)}</span></div>
+     <div class="bar" data-tip="Semester ${n}: students passed ${pas.toFixed(1)} subjects on average"><u style="width:${pas/mx*100}%;background:var(--c-teal)"></u><span class="num">${pas.toFixed(1)}</span></div></div>`}).join("");
+  return`<div class="cg2">${cards}</div><div class="legend"><span><i style="background:var(--c-navy)"></i>Subjects registered (average per student)</span><span><i style="background:var(--c-teal)"></i>Subjects passed (average per student)</span></div>`}
+function danaGender(g){
+  const key=s=>{const x=String(s.gender||"").toLowerCase();return x==="male"||x==="female"?x:"not recorded"},O=[["Dropout","var(--c-red)","var(--c-navy)"],["Enrolled","var(--c-teal)","#fff"],["Graduate","var(--c-grn)","#fff"]];
+  const rows=["female","male","not recorded"].map(k=>{const all=g.filter(s=>key(s)===k),ev=all.filter(s=>s.predicted);return{k,all,ev}}).filter(r=>r.ev.length);
+  if(!rows.length)return'<div class="empty">No students in this department have a saved prediction yet, so there is nothing to compare.</div>';
+  return rows.map(({k,all,ev})=>{const c={Dropout:0,Enrolled:0,Graduate:0};ev.forEach(s=>c[s.pred.outcome]++);
+    return`<div class="rb"><b style="text-transform:capitalize">${k}</b><div class="tr">${O.map(([o,col,tx])=>c[o]?`<div style="width:${c[o]/ev.length*100}%;background:${col};color:${tx}" data-tip="${k}: ${c[o]} of ${ev.length} evaluated students predicted ${o} (${pct(c[o]/ev.length,0)})">${c[o]/ev.length>=.07?c[o]:""}</div>`:"").join("")}</div><span class="num muted small">${ev.length} of ${all.length}</span></div>`}).join("")
+   +`<div class="legend">${O.map(([o,col])=>`<span><i style="background:${col}"></i>Predicted ${o}</span>`).join("")}</div>`}
+function danaFactors(g){
+  const ev=g.filter(s=>s.predicted);if(!ev.length)return'<div class="empty">No students in this department have a saved prediction yet.</div>';
+  const t={};ev.forEach(s=>(s.pred.factors||[]).forEach(f=>{if(f.effect==="raises risk")t[f.factor]=(t[f.factor]||0)+1}));
+  const l=Object.entries(t).sort((a,b)=>b[1]-a[1]);if(!l.length)return'<div class="empty">The model did not return any factor that raises risk for these students.</div>';
+  return l.map(([f,n])=>`<div class="mb"><b class="fl">${esc(f)}</b><div class="bar" data-tip="${esc(f)}: listed as raising risk for ${n} of ${ev.length} evaluated students (${pct(n/ev.length,0)})"><u style="width:${n/ev.length*100}%;background:var(--c-amb)"></u><span class="num">${n} · ${pct(n/ev.length,0)}</span></div></div>`).join("")}
+function danaHTML(){
+  const b=brOf(st.scope.branch);if(!b)return"";const g=scopeList();if(!g.length)return"";
+  const tab=DTABS.some(x=>x[0]===st.dtab)?st.dtab:"risk",body={risk:danaRisk,sem:danaSem,gender:danaGender,factors:danaFactors}[tab](g);
+  return`<div class="sech"><h2>Department Analytics</h2></div>
+   <div class="seg" role="group" aria-label="Choose a chart">${DTABS.map(([k,l])=>`<button data-act="dtab" data-v="${k}" aria-pressed="${k===tab}">${l}</button>`).join("")}</div>
+   <div class="panel" style="margin-top:14px">${body}</div>`}
+function pageDash(){
+  const f=S.filter(flagged),ev=S.filter(s=>s.predicted),act=K.filter(k=>k.status!=="completed").length,nb=SETUP.branches.length;
+  const many=nb>4;
+  return`<div class="stats"><div><b>${S.length}</b><span>Total students</span></div>
+   <div><b>${ev.length}</b><span>Students evaluated</span></div>
+   <div><b>${f.length}</b><span>Flagged for review</span></div>
+   <button data-act="nav" data-r="interventions"><b>${act}</b><span>Active intervention cases</span></button></div>
+  <section><div class="sech"><h2>Departments</h2>${many?`<div class="arrows"><button data-act="scroll" data-d="-1" aria-label="Scroll left">${ic("left")}</button><button data-act="scroll" data-d="1" aria-label="Scroll right">${ic("chev")}</button></div>`:``}</div>
+   ${nb?`<div class="car ${many?"many":""}" id="car">${SETUP.branches.map((b,i)=>{const g=S.filter(s=>s.branch===b.code);
+     return`<button class="dept" data-act="dept" data-b="${esc(b.code)}"><div class="banner" style="background:${tone(i)}"><div class="art">${art(i)}</div><b>${esc(b.code)}</b></div>
+      <div class="body"><span class="full">${esc(b.name)}</span><span class="st num">${g.length} students · ${b.sections.length} section${b.sections.length>1?"s":""} (${esc(b.sections.join(", "))})</span></div></button>`}).join("")}</div>`
+   :`<div class="empty">No branches yet.</div>`}</section>
+  ${S.length&&nb?`<div class="cg"><section class="wide"><div class="sech"><h2>Dropout Risk by Department</h2></div>${riskByDept()}</section>
+   <section class="wide"><div class="sech"><h2>Subjects Passed by Department</h2></div>${passRings()}</section></div>`:""}`}
+function afterDash(){bindUpload()}
+/* ================= setup and upload ================= */
+function newForm(){return{college:"",year:"2026-27",days:["Mon","Tue","Wed","Thu","Fri"],start:"09:30",end:"16:30",n:3,br:[{code:"",name:"",ns:2},{code:"",name:"",ns:2},{code:"",name:"",ns:2}]}}
+function pageSetup(){
+  const f=st.fresh,saved=!!SETUP.branches.length;
+  return`<div class="sech"><h2>Set up your college and add students</h2><span style="display:flex;gap:12px;flex-wrap:wrap">${DEMO&&st.fresh.mode==="fresh"?'<button class="btn quiet" data-act="backDemo">Return to the original college</button>':""}${f.ask?"":'<button class="btn quiet" data-act="freshAsk">Start fresh with my own college</button>'}</span></div>
+  ${f.ask?`<div class="confirm"><b>Start fresh?</b><span>This removes the current college from this page. You then enter your own branches and sections, and upload your student file. The website rebuilds from what you give it.</span><div class="actions"><button class="btn" data-act="freshYes">Yes, start fresh</button><button class="btn quiet" data-act="freshNo">Cancel</button></div></div>`:""}
+  <div class="panel">
+   ${f.form?setupForm(f.form):`<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><div><b>${esc(SETUP.college)}</b><br><span class="muted small">${SETUP.branches.length} branches: ${SETUP.branches.map(b=>`${esc(b.code)} (${b.sections.length} section${b.sections.length>1?"s":""})`).join(", ")} · ${SETUP.days.join(", ")} ${SETUP.start} to ${SETUP.end}</span></div></div>`}
+   <div class="${saved?"":"lock"}" id="upwrap">${uploadUI()}</div>${saved?"":'<p class="muted small">Save the setup first. The file is then checked against your branches and sections.</p>'}</div>`}
+function setupForm(F){
+  const bl=n=>n>=1&&n<=26?String.fromCharCode(64+n):"?";
+  return`<h3>1. Tell us about your college</h3>
+   <div class="fgrid"><label class="fld">College name<input id="fc" type="text" value="${esc(F.college)}" placeholder="e.g. Sunrise Institute of Technology"></label><label class="fld">Academic year<input id="fy" type="text" value="${esc(F.year)}"></label>
+   <label class="fld">College starts<input id="fs" type="time" value="${F.start}"></label><label class="fld">College ends<input id="fe" type="time" value="${F.end}"></label></div>
+   <div class="fld">Working days<div class="days">${["Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<label><input type="checkbox" class="fd" value="${d}" ${F.days.includes(d)?"checked":""}><span>${d}</span></label>`).join("")}</div></div>
+   <label class="fld" style="max-width:260px">How many branches does the college have?<input id="fn" type="number" min="1" max="12" value="${F.n}"></label>
+   <div style="display:flex;flex-direction:column;gap:10px">${F.br.map((b,i)=>`<div class="brow"><label class="fld">Short name<input type="text" class="fbc" data-i="${i}" value="${esc(b.code)}" placeholder="ECE"></label><label class="fld">Full branch name<input type="text" class="fbn" data-i="${i}" value="${esc(b.name)}" placeholder="Electronics and Communication Engineering"></label>
+    <label class="fld">Sections<input type="number" class="fbs" data-i="${i}" min="1" max="10" value="${b.ns}"></label></div>`).join("")}</div>
+   <p class="muted small">Sections are named A, B, C and so on. ${F.br.map((b,i)=>`${esc(b.code||"Branch "+(i+1))}: ${Array.from({length:b.ns},(_,k)=>bl(k+1)).join(", ")}`).join(" · ")}</p>
+   <div class="actions"><button class="btn sage" data-act="saveSetup">Save setup and show my branches</button></div>`}
+function uploadUI(){
+  const u=st.up,done=st.upDone;
+  if(done)return`<div class="success">${ic("check")}Import finished. ${done.added} new, ${done.updated} updated, ${done.skipped} skipped. No predictions were run.</div><p class="muted small">The dashboard, graphs and branch blocks above now reflect your file. Open a department to see its students.</p><div class="actions"><button class="btn quiet" data-act="upAgain">Upload another file</button></div>`;
+  if(!u)return`<h3>2. Upload your student file</h3><label class="drop" id="drop" for="file">${ic("up")}<b>Drop an Excel or CSV file here</b><span class="muted small">or click to choose a file. Each row is one student.</span></label><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+   <p class="muted small">No file handy? <button class="link" data-act="sample" data-k="3">Try a sample with 3 branches</button> · <button class="link" data-act="sample" data-k="bad">Try a sample with problems</button></p>`;
+  const v=validate(),sheets=u.wb?u.wb.SheetNames:[];
+  return`<h3>2. Upload your student file</h3><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><b>${esc(u.name)}</b> <span class="muted small">${u.rows.length-1} rows</span></div>
+   <div class="actions">${sheets.length>1?`<label class="fld" style="flex-direction:row;align-items:center;gap:8px">Worksheet<select id="sheet">${sheets.map(s=>`<option ${s===u.sheet?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`:""}<button class="btn quiet" data-act="clearUp">Remove file</button></div></div>
+   <h3>Preview</h3><div class="tw"><table><thead><tr>${u.rows[0].slice(0,9).map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${u.rows.slice(1,5).map(r=>`<tr>${r.slice(0,9).map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+   <h3>Match your columns</h3><p class="muted small">We matched the columns automatically. Change any that look wrong.</p>
+   <div class="fgrid">${[...REQ,...OPT].map(([k,l])=>`<label class="fld">${l}${REQ.some(r=>r[0]===k)?"":" (optional)"}<select class="map" data-k="${k}"><option value="">Not in my file</option>${u.rows[0].map((h,i)=>`<option value="${i}" ${String(u.map[k])===String(i)?"selected":""}>${esc(h)}</option>`).join("")}</select></label>`).join("")}</div>
+   <h3>Checks</h3>${checksUI(v)}
+   <div class="actions"><button class="btn" data-act="import" ${v.ok.length?"":"disabled"}>${ic("check")}Import ${v.ok.length} student${v.ok.length===1?"":"s"} and update the website</button>${v.bad.length?`<span class="muted small">${v.bad.length} row${v.bad.length===1?"":"s"} with errors will be skipped.</span>`:""}</div>`}
+function checksUI(v){
+  const ub=Object.keys(v.unkB),us=v.unkS;let h='<div class="issues">';
+  if(v.missing.length)h+=`<div class="issue"><span>These required columns are not matched: ${v.missing.join(", ")}.</span></div>`;
+  ub.forEach(b=>h+=`<div class="issue"><span><b>${esc(b)}</b> is not in your setup (${v.unkB[b]} rows).</span><button class="btn quiet" data-act="addBranch" data-b="${esc(b)}">Add ${esc(b)} to setup</button></div>`);
+  Object.keys(us).forEach(k=>{const[b,s]=k.split("|");h+=`<div class="issue"><span>Section <b>${esc(s)}</b> is not set up for ${esc(b)} (${us[k]} rows).</span><button class="btn quiet" data-act="addSection" data-b="${esc(b)}" data-s="${esc(s)}">Add section ${esc(s)}</button></div>`});
+  v.bad.filter(r=>!r.setupOnly).slice(0,6).forEach(r=>h+=`<div class="issue"><span>Row ${r.i}: ${esc(r.errs.join("; "))}</span></div>`);
+  if(v.upd)h+=`<div class="issue w"><span>${v.upd} student ID${v.upd===1?"":"s"} already exist. Their details will be updated. A saved prediction is cleared only if their semester results changed.</span></div>`;
+  if(!ub.length&&!Object.keys(us).length&&!v.bad.length&&!v.missing.length)h+=`<div class="success" style="font-weight:500">${ic("check")}All ${v.ok.length} rows look good.</div>`;
+  return h+"</div>"}
+const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"");
+function autoMap(head){const m={},n=head.map(norm);[...REQ,...OPT].forEach(([k,,syn])=>{const i=n.findIndex(h=>syn.includes(h)||h===norm(k));m[k]=i>=0?i:""});return m}
+function validate(){
+  const u=st.up,m=u.map,res={ok:[],bad:[],unkB:{},unkS:{},upd:0,missing:REQ.filter(([k])=>m[k]===""||m[k]==null).map(r=>r[1])};
+  if(res.missing.length)return res;const seen=new Set();
+  u.rows.slice(1).forEach((r,ix)=>{if(r.every(x=>String(x).trim()===""))return;const g=k=>m[k]===""||m[k]==null?"":String(r[m[k]]??"").trim(),errs=[];let setupOnly=false;
+    const id=g("student_id"),name=g("name"),bc=g("branch").toUpperCase(),sec=g("section").toUpperCase();
+    if(!id)errs.push("student ID is missing");else if(seen.has(id))errs.push(`student ID ${id} appears twice in the file`);seen.add(id);
+    if(!name)errs.push("name is missing");
+    const b=SETUP.branches.find(x=>x.code.toUpperCase()===bc);
+    if(!bc)errs.push("branch is missing");else if(!b){res.unkB[bc]=(res.unkB[bc]||0)+1;errs.push(`branch ${bc} is not in the setup`);setupOnly=errs.length===1}
+    else if(!sec)errs.push("section is missing");else if(!b.sections.map(x=>x.toUpperCase()).includes(sec)){const k=b.code+"|"+sec;res.unkS[k]=(res.unkS[k]||0)+1;errs.push(`section ${sec} is not set up for ${b.code}`);setupOnly=errs.length===1}
+    const sems=[];
+    for(const n of [1,2]){const rg=g(`s${n}_registered`),ps=g(`s${n}_passed`),sg=g(`s${n}_sgpa`);
+      if([rg,ps,sg].some(x=>x===""||isNaN(+x))){errs.push(`semester ${n} results must be numbers`);continue}
+      if(+ps>+rg)errs.push(`semester ${n}: passed is more than registered`);if(+sg<0||+sg>10)errs.push(`semester ${n}: SGPA must be between 0 and 10`);sems.push({semester:n,registered:+rg,passed:+ps,sgpa:+sg})}
+    if(errs.length)return res.bad.push({i:ix+2,errs,setupOnly});
+    const exist=byId(id);if(exist)res.upd++;
+    res.ok.push({id,name,email:g("email")||null,branch:b.code,section:b.sections.find(x=>x.toUpperCase()===sec),age:g("age")?+g("age"):null,gender:g("gender").toLowerCase()||null,fee:g("fee")||null,prevQ:g("prevQ")?+g("prevQ"):null,adm:g("adm")?+g("adm"):null,sems,exist:!!exist})});
+  return res}
+function parseCSV(t){return t.trim().split(/\r?\n/).map(l=>l.split(",").map(x=>x.trim().replace(/^"|"$/g,"")))}
+function setRows(name,rows,wb,sheet){st.up={name,rows,wb,sheet,map:autoMap(rows[0]||[])};st.upDone=null;rerenderSetup()}
+function readFile(f){const ext=f.name.split(".").pop().toLowerCase();
+  if(ext==="csv")f.text().then(t=>setRows(f.name,parseCSV(t)));
+  else if(ext==="xlsx"||ext==="xls"){if(!window.XLSX)return toast("The Excel reader did not load. Save the sheet as CSV and try again.");
+    f.arrayBuffer().then(b=>{const wb=XLSX.read(b),s=wb.SheetNames[0];setRows(f.name,XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,defval:""}),wb,s)})}
+  else toast("Please use an .xlsx, .xls or .csv file.")}
+function sampleRows(kind){const H=REQ.map(r=>r[0]).concat(["email","gender"]);const row=s=>[s.id,s.name,s.branch,s.section,...s.sems.flatMap(x=>[x.registered,x.passed,x.sgpa]),s.email,s.gender];
+  const src=DEMO.S;let rows;
+  if(kind==="3")rows=src.filter(s=>["CSE","CSM","IT"].includes(s.branch)).map(row);
+  else{rows=src.slice(0,30).map(row);rows.push(["E9001","Asha Verma","ECE","A",8,6,7.1,8,7,7.4,"",""],["E9002","Rohit Nair","ECE","B",8,5,6.4,8,6,6.8,"",""],["S0001","Dup Row","CSE","A",8,4,6,8,4,6,"",""],["BAD01","Broken Marks","CSE","A",8,9,6,8,4,12,"",""]);rows[1][3]="F"}
+  return[H,...rows]}
+function bindUpload(){const d=$("#drop"),i=$("#file");if(d){d.ondragover=d.ondragenter=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])};if(i)i.onchange=e=>e.target.files[0]&&readFile(e.target.files[0])}}
+function rerenderSetup(){const el=$("#setup");if(el){el.innerHTML=pageSetup();bindUpload()}}
+function readForm(){const F=st.fresh.form;if(!F)return;F.college=$("#fc").value;F.year=$("#fy").value;F.start=$("#fs").value;F.end=$("#fe").value;F.days=[...document.querySelectorAll(".fd:checked")].map(x=>x.value);
+  document.querySelectorAll(".fbc").forEach(x=>F.br[+x.dataset.i].code=x.value.trim().toUpperCase());document.querySelectorAll(".fbn").forEach(x=>F.br[+x.dataset.i].name=x.value);document.querySelectorAll(".fbs").forEach(x=>F.br[+x.dataset.i].ns=Math.max(1,Math.min(10,+x.value||1)))}
+const freeName=()=>SNAMES.find(n=>!C.some(c=>c.name===n))||"Counsellor "+(C.length+1);
+function makeCounsellors(){C=[];SETUP.branches.forEach((b,i)=>{for(let k=0;k<2;k++)C.push(mkC({id:nextCId(),name:freeName(),dept:b.code,max:15,avail:["Mon-Fri 10:00-16:00","Mon-Wed 09:30-15:30","Tue-Sat 11:00-17:00"][(i+k)%3]}))})}
+function doImport(){const v=validate();let added=0,updated=0;
+  v.ok.forEach(r=>{const e=byId(r.id);if(e){const same=JSON.stringify(e.sems)===JSON.stringify(r.sems);Object.assign(e,{name:r.name,branch:r.branch,section:r.section,sems:r.sems,email:r.email??e.email});if(!same){e.predicted=false;e.pred=null}updated++}
+    else{S.push({id:r.id,name:r.name,email:r.email,branch:r.branch,section:r.section,age:r.age,gender:r.gender,hostel:null,firstGen:null,scholarship:null,fee:r.fee,prevQ:r.prevQ,adm:r.adm,sems:r.sems,predicted:false,pred:null,hist:[]});added++}});
+  st.upDone={added,updated,skipped:v.bad.length};st.up=null;render();setTimeout(()=>document.getElementById("setup")?.scrollIntoView({behavior:"smooth"}),50);toast(`Website updated: ${added+updated} students imported.`)}
+/* ================= student directory ================= */
+function scopeList(){return S.filter(s=>s.branch===st.scope.branch)}
+const curCase=s=>activeCase(s.id)||casesOf(s.id).slice().sort((a,b)=>b.opened.localeCompare(a.opened)||b.id.localeCompare(a.id))[0];
+function csOf(s){const k=activeCase(s.id)||curCase(s);if(!k||!k.cid)return"none";if(k.notes.length)return"report";return k.status==="completed"?"none":"allocated"}
+const feeOf=s=>s.fee==="Pending"?"pending":s.fee==="Paid"?"notpending":"";
+const FILT=[
+ ["fee","Fees status",[["all","All"],["pending","Pending"],["notpending","Not pending"]]],
+ ["cs","Counselling status",[["all","All"],["none","Not allocated"],["allocated","Allocated"],["report","Report submitted"]]]];
+const fMatch={fee:feeOf,cs:csOf};
+const anyFilter=()=>st.q.trim()||st.scope.status!=="all"||Object.values(st.f).some(v=>v!=="all");
+function filtered(){const q=st.q.trim().toLowerCase(),sc=st.scope;
+  return scopeList().filter(s=>Object.keys(st.f).every(k=>st.f[k]==="all"||fMatch[k](s)===st.f[k])).filter(s=>(st.section==="all"||s.section===st.section)&&(sc.status==="all"||(sc.status==="flagged"&&flagged(s))||(sc.status==="clear"&&s.predicted&&!s.pred.flag)||(sc.status==="pending"&&!s.predicted))&&(!q||s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q)))
+   .sort((a,b)=>(b.predicted?b.pred.p:-1)-(a.predicted?a.pred.p:-1)||a.id.localeCompare(b.id))}
+function pageDir(){
+  const sc=st.scope,b=sc.branch&&brOf(sc.branch);
+  const all=scopeList();
+  return`<div><div class="crumbs"><button data-act="nav" data-r="dashboard">College Dashboard</button>${ic("chev")}<span>${esc(b.code)}</span></div>
+   <div class="ph"><div><h1>${esc(b.code)} <span class="muted" style="font-size:20px">${esc(b.name)}</span></h1><p class="num">${all.length} students · ${all.filter(flagged).length} flagged for review · ${all.filter(s=>!s.predicted).length} not evaluated</p></div>
+   <button class="btn quiet" data-act="predictAll" ${all.some(s=>!s.predicted)&&!st.busyAll?"":"disabled"}>${st.busyAll?'<span class="spin" aria-hidden="true"></span>':ic("pulse")}${st.busyAll?"Evaluating…":"Predict all not-evaluated students"}</button>${st.busyAll?`<span class="progbox" id="predProg" role="status" aria-live="polite">${st.prog?st.prog.n+" of "+st.prog.tot+" evaluated":"Starting…"}</span>`:""}</div></div>
+  <section id="dana">${danaHTML()}</section>
+  <div class="fbar"><div class="fgp"><span>Session</span><div class="tabs" role="group" aria-label="Session">${["all",...b.sections].map(x=>`<button data-act="section" data-v="${esc(x)}" aria-pressed="${st.section===x}">${x==="all"?"All sections":"Section "+esc(x)}</button>`).join("")}</div></div></div>
+  <div class="fbar"><div class="fgp"><span>Semester</span><div class="seg" role="group" aria-label="Semester shown">${[1,2].map(n=>`<button data-act="sem" data-v="${n}" aria-pressed="${st.sem===n}">Semester ${n}</button>`).join("")}</div></div>
+   <div class="fgp"><span>Flag status</span><div class="seg" role="group" aria-label="Flag status">${[["all","All"],["flagged","Flagged"],["clear","Not flagged"],["pending","Not evaluated"]].map(([v,l])=>`<button data-act="status" data-v="${v}" aria-pressed="${sc.status===v}">${l}</button>`).join("")}</div></div>
+   ${FILT.map(([k,l,o])=>`<label class="fgp"><span>${l}</span><select class="fi sm" data-act="f" data-k="${k}" aria-label="${l}">${o.map(([v,n,why])=>`<option value="${v}" ${st.f[k]===v?"selected":""} ${why?"disabled":""} ${why?`title="${esc(why)}"`:""}>${n}${why?" (not tracked)":""}</option>`).join("")}</select></label>`).join("")}
+   <div class="fgp grow"><span>Search</span><div class="search">${ic("search")}<input id="q" type="text" placeholder="Search by name or ID" value="${esc(st.q)}" aria-label="Search students in this branch"></div></div>
+   ${anyFilter()?'<button class="btn quiet sm" data-act="clearF">Clear filters</button>':""}</div>
+  <div class="tw" id="dir">${dirTable()}</div>`}
+function dirTable(){const l=filtered(),show=l.slice(0,st.limit);
+  return`<table><thead><tr><th>Student</th><th>Section</th><th class="hide-s">Semester ${st.sem}: passed</th><th class="hide-s">SGPA</th><th>Prediction</th><th></th></tr></thead><tbody>
+  ${show.map(s=>{const m=s.sems[st.sem-1];return`<tr class="go" data-act="open" data-id="${esc(s.id)}"><td class="who"><b>${esc(s.name)}</b><span>${esc(s.id)}</span></td><td>${esc(s.section)}</td><td class="hide-s num">${m?m.passed+" of "+m.registered:"–"}</td><td class="hide-s num">${m?m.sgpa.toFixed(1):"–"}</td>
+   <td>${s.predicted?outChip(s.pred.outcome)+" ":""}${riskCell(s)}</td><td style="text-align:right;color:var(--muted)">${ic("chev")}</td></tr>`}).join("")||`<tr><td colspan="6"><div class="empty">${scopeList().length?"No students match these filters.":"No students in this branch yet."}</div></td></tr>`}
+  </tbody></table><div style="padding:14px 4px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="muted small num">Showing ${show.length} of ${l.length}</span>${l.length>show.length?'<button class="btn quiet" data-act="more">Show 15 more</button>':""}</div>`}
+/* ================= student profile ================= */
+function semChart(s){const [a,b]=s.sems;if(!a||!b)return'<p class="muted">Both semesters are needed to draw this.</p>';
+  const W=300,H=180,x0=34,bw=30,mxr=Math.max(a.registered,b.registered,8),sc=v=>H-28-(v/mxr)*(H-54),sg=v=>H-28-(v/10)*(H-54);
+  const grid=(ticks,f)=>ticks.map(t=>`<line x1="${x0}" x2="${W}" y1="${f(t)}" y2="${f(t)}" style="stroke:var(--line)"/><text x="${x0-6}" y="${f(t)+4}" text-anchor="end">${t}</text>`).join("");
+  const c1=grid([0,Math.round(mxr/2),mxr],sc)+[a,b].map((m,i)=>{const gx=x0+30+i*116;return`<rect x="${gx}" y="${sc(m.registered)}" width="${bw}" height="${H-28-sc(m.registered)}" rx="3" style="fill:#e3dfd2"/><rect x="${gx+bw+4}" y="${sc(m.passed)}" width="${bw}" height="${H-28-sc(m.passed)}" rx="3" style="fill:var(--ink)"/><text class="v" x="${gx+bw/2}" y="${sc(m.registered)-5}" text-anchor="middle">${m.registered}</text><text class="v" x="${gx+bw+4+bw/2}" y="${sc(m.passed)-5}" text-anchor="middle">${m.passed}</text><text x="${gx+bw+2}" y="${H-9}" text-anchor="middle">Semester ${i+1}</text>`}).join("");
+  const c2=grid([0,5,10],sg)+[a,b].map((m,i)=>{const gx=x0+52+i*100;return`<rect x="${gx}" y="${sg(m.sgpa)}" width="${bw+10}" height="${H-28-sg(m.sgpa)}" rx="3" style="fill:var(--sage)"/><text class="v" x="${gx+(bw+10)/2}" y="${sg(m.sgpa)-5}" text-anchor="middle">${m.sgpa.toFixed(1)}</text><text x="${gx+(bw+10)/2}" y="${H-9}" text-anchor="middle">Semester ${i+1}</text>`}).join("");
+  return`<div class="charts"><div><h3>Subjects passed</h3><p class="muted small">Light bar: registered. Dark bar: passed.</p><svg class="svgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Semester 1: ${a.passed} of ${a.registered} passed. Semester 2: ${b.passed} of ${b.registered} passed.">${c1}</svg></div>
+   <div><h3>SGPA</h3><p class="muted small">Scale 0 to 10.</p><svg class="svgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="SGPA ${a.sgpa} in semester 1 and ${b.sgpa} in semester 2">${c2}</svg></div></div>`}
+function predBlock(s){
+  if(st.predicting===s.id)return`<p><span class="spin"></span> Running the model…</p>`;
+  if(!s.predicted)return`<p class="muted">No prediction yet. Press Predict student to run the model on this student's saved record.</p>`;
+  const p=s.pred,pr=p.probs;
+  return`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><span class="muted small">Predicted outcome</span><div class="big">${p.outcome}</div></div>${p.flag?'':'<span class="chip c-sage">Below the review threshold</span>'}</div>
+   <div class="meter"><u style="width:${p.p*100}%;background:var(--${p.flag?"sand":"sage"})"></u><s style="left:${p.thr*100}%"></s><span style="left:${p.thr*100}%">Review threshold ${pct(p.thr)}</span></div>
+   <p>Dropout probability <b class="num">${pct(p.p)}</b></p>
+   <div style="margin:12px 0">${["Dropout","Enrolled","Graduate"].map(k=>`<div class="prob"><span>${k}</span><i><u style="width:${pr[k]*100}%"></u></i><span class="num">${pct(pr[k])}</span></div>`).join("")}</div>
+   <h3 style="margin-top:14px">Factors returned by the model</h3>${p.factors.map(f=>`<div class="factor"><span>${esc(f.factor)}</span><span class="chip c-${f.effect==="raises risk"?"rose":"sage"}">${esc(f.effect)}</span></div>`).join("")}
+`}
+function pageProfile(s){
+  const b=brOf(s.branch),nn=v=>v==null||v===""?'<span class="muted">Not provided</span>':esc(v);
+  return`<div><div class="crumbs"><button data-act="nav" data-r="dashboard">College Dashboard</button>${ic("chev")}<button data-act="back">${esc(s.branch)}</button>${ic("chev")}<span>${esc(s.name)}</span></div>
+   <div class="ph"><div><h1>${esc(s.name)}</h1><p>${esc(s.id)} · ${esc(s.branch)} · Section ${esc(s.section)}</p></div>
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px"><button class="btn lg" data-act="predict" data-id="${esc(s.id)}" ${st.predicting?"disabled":""}>${ic("pulse")}Predict student</button></div></div></div>
+  <div class="prof">
+   <section class="psec"><h2>Prediction</h2><div>${predBlock(s)}${s.predicted&&s.pred.flag&&!activeCase(s.id)?`<div class="actions" style="margin-top:16px"><button class="btn sage" data-act="makePlan" data-id="${esc(s.id)}">${ic("pen")}Create support plan</button></div>`:""}</div></section>
+   <section class="psec"><h2>Student details</h2><dl><div><dt>Student ID</dt><dd>${esc(s.id)}</dd></div><div><dt>Email</dt><dd>${nn(s.email)}</dd></div><div><dt>Gender</dt><dd>${nn(s.gender)}</dd></div><div><dt>Age at enrolment</dt><dd>${nn(s.age)}</dd></div></dl></section>
+   <section class="psec"><h2>Branch and section</h2><dl><div><dt>Branch</dt><dd>${esc(s.branch)}</dd></div><div><dt>Full name</dt><dd>${esc(b?.name||"")}</dd></div><div><dt>Section</dt><dd>${esc(s.section)}</dd></div><div><dt>Year</dt><dd>First year</dd></div></dl></section>
+   <section class="psec"><h2>Academic history</h2><dl><div><dt>Previous qualification</dt><dd>${s.prevQ==null?nn(null):s.prevQ+"%"}</dd></div><div><dt>Admission marks</dt><dd>${s.adm==null?nn(null):s.adm+"%"}</dd></div><div><dt>Semesters recorded</dt><dd>${s.sems.length}</dd></div></dl></section>
+   <section class="psec"><h2>Semester performance</h2>${semChart(s)}</section>
+   <section class="psec"><h2>Financial and scholarship</h2><dl><div><dt>Fee status</dt><dd>${nn(s.fee)}</dd></div><div><dt>Holds a scholarship</dt><dd>${s.scholarship==null?nn(null):s.scholarship?"Yes":"No"}</dd></div><div><dt>First in family at college</dt><dd>${s.firstGen==null?nn(null):s.firstGen?"Yes":"No"}</dd></div></dl></section>
+  </div>`}
+/* ================= intervention centre ================= */
+const addMin=(t,m)=>{let[h,mi]=t.split(":").map(Number);let x=h*60+mi+m;return String(Math.floor(x/60)%24).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};
+function buildDraft(s,type,region){
+  const reasons=s.pred.factors.filter(f=>f.effect==="raises risk").map(f=>f.factor.toLowerCase()).join("; ")||"results in the first year";
+  const out=[],add=(h,t)=>out.push({h,t});
+  const A=()=>{add("Academic goals","Raise the number of subjects cleared in the coming semester. Set one clear target per month and review it with the counsellor.");add("Weekly learning targets","- Cover one topic from each registered subject every week.\n- Finish one practice set per subject before the weekend.\n- Note down doubts and bring them to the weekly session.");add("Self-assessment and checkpoints","- A short self-test every Friday.\n- A checkpoint with the counsellor after two weeks and again after six weeks.")};
+  const T=()=>{const days=SETUP.days.length?SETUP.days:["Mon","Tue","Wed","Thu","Fri"],a=addMin(SETUP.end,60),b=addMin(a,60),c=addMin(b,15),d=addMin(c,60);
+    add("General study timetable (after college hours)",`College runs ${SETUP.start} to ${SETUP.end} on ${days.join(", ")}.\n${days.map(x=>`${x}: ${a}-${b} Revision of the day's classes · ${c}-${d} Practice problems`).join("\n")}\nSunday: one hour of weekly review and one self-assessment.\nBreaks of 10 to 15 minutes between blocks.\nThis is a general plan. It does not use the student's class periods.`)};
+  if(type==="acad")A();else if(type==="time")T();
+  else if(type==="schol")add("Scholarship and financial assistance",scholText(region));
+  out.unshift({h:"Support plan",t:`Student reference ${s.id}.\nReasons returned by the prediction model: ${reasons}.`});
+  return out}
+/* ================= counsellors ================= */
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const ld=c=>K.filter(k=>k.cid===c.id&&k.status!=="completed").length;
+const canTake=c=>!!c&&c.active&&ld(c)<c.max;
+function parseAvail(a){const m=/^(\w{3})(?:-(\w{3}))?\s+(\d\d:\d\d)-(\d\d:\d\d)$/.exec(a||"");if(!m)return{days:["Mon","Tue","Wed","Thu","Fri"],start:"10:00",end:"16:00"};
+  let days=[m[1]];if(m[2]){const i=DAYS.indexOf(m[1]),j=DAYS.indexOf(m[2]);days=[];for(let x=i;;x=(x+1)%7){days.push(DAYS[x]);if(x===j)break}}return{days,start:m[3],end:m[4]}}
+function daysStr(d){const i=d.map(x=>DAYS.indexOf(x)).sort((a,b)=>a-b);if(!i.length)return"No days set";const run=i.every((x,k)=>k===0||x===i[k-1]+1);return run&&i.length>2?DAYS[i[0]]+"-"+DAYS[i[i.length-1]]:i.map(x=>DAYS[x]).join(", ")}
+const availStr=c=>`${daysStr(c.days)} ${c.start}-${c.end}`;
+const slugName=n=>n.toLowerCase().replace(/^(dr|prof|ms|mr|mrs)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"");
+function mkC(o){const p=o.days?{days:o.days,start:o.start,end:o.end}:parseAvail(o.avail);const c={id:o.id,name:o.name,dept:o.dept,max:o.max||15,email:o.email||"",active:o.active!==false,days:p.days,start:p.start,end:p.end};return c}
+const nextCaseId=()=>"CASE"+String(Math.max(0,...K.map(k=>+k.id.slice(4)))+1).padStart(4,"0");
+const nextCId=()=>"C"+String(Math.max(0,...C.map(c=>+c.id.slice(1)||0))+1).padStart(3,"0");
+/* Cases live in the database. These helpers call the backend and then put the saved case into the page's list K. */
+function upsertCase(k){const i=K.findIndex(x=>x.id===k.id);if(i>=0)K[i]=k;else K.push(k);return k}
+async function assignCase(sid,cid){
+  const c=C.find(x=>x.id===cid),s=byId(sid);if(!c||!s)return"That counsellor or student was not found.";
+  if(!c.active)return`${c.name} is inactive and cannot receive new students.`;
+  const k=activeCase(sid);if(k&&k.cid===cid)return"This student is already assigned to that counsellor.";
+  if(ld(c)>=c.max)return`${c.name} is at full capacity (${c.max} of ${c.max}).`;
+  try{const j=await api("/cases/assign",{student_id:sid,counsellor_id:cid});return upsertCase(j.case)}catch(e){return e.message}}
+function suggestions(s){const sc=c=>(c.dept===s.branch?0:1000)+ld(c)/c.max*100;return C.filter(canTake).map(c=>({c,same:c.dept===s.branch})).sort((a,b)=>sc(a.c)-sc(b.c))}
+function counsUI(sid){const s=byId(sid),k=activeCase(sid),cur=k&&k.cid?C.find(x=>x.id===k.cid):null,sug=suggestions(s);
+  return`${cur?`<p class="small">Currently assigned to <b>${esc(cur.name)}</b>. Choosing someone else reassigns this student. The case history is kept.</p>`:""}
+   <div class="tw"><table class="cap"><thead><tr><th>Counsellor</th><th>Department</th><th>Workload</th><th>Availability</th><th></th></tr></thead><tbody>${sug.slice(0,6).map(({c,same},i)=>`<tr><td><b>${esc(c.name)}</b> ${i===0&&same?'<span class="chip c-sage">Suggested</span>':""}</td><td>${esc(c.dept)}${same?"":' <span class="chip c-amber">Different department</span>'}</td><td class="num">${ld(c)} of ${c.max} · ${c.max-ld(c)} free</td><td>${esc(availStr(c))}</td><td><button class="btn quiet" data-act="assignPick" data-cid="${c.id}" ${cur&&cur.id===c.id?"disabled":""}>Assign</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">No active counsellor has free capacity right now.</td></tr>'}</tbody></table></div>`}
+/* modal */
+function openModal(m){st.modal=m;paintModal()}
+function closeModal(){st.modal=null;paintModal()}
+function paintModal(){const el=$("#modal");if(!st.modal){el.hidden=true;el.innerHTML="";return}el.hidden=false;el.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(modalTitle())}">${modalHTML()}</div>`;const f=el.querySelector("input,select,button");if(f&&!st.modal.keep)f.focus()}
+const modalTitle=()=>st.modal.type==="form"?(st.modal.id?"Edit counsellor":"Add counsellor"):"Counsellor profile";
+function modalHTML(){const m=st.modal,c=m.id?C.find(x=>x.id===m.id):null;
+  if(m.type==="form")return consForm(c);if(!c)return"";return profileHTML(c)}
+function consForm(c){
+  if(c)return`<div class="mh"><h2>Edit counsellor</h2><button class="btn quiet sm" data-act="mclose" aria-label="Close">Close</button></div>
+   <div class="fg"><label>Maximum students<input class="fi" id="cm" type="number" min="1" max="50" value="${c.max}"></label></div>
+   <div class="ferr" id="cferr" role="alert"></div>
+   <div class="actions"><button class="btn" data-act="csave">Save changes</button><button class="btn quiet" data-act="mclose">Cancel</button></div>`;
+  const v={id:nextCId(),name:"",email:"",dept:"",max:15,days:["Mon","Tue","Wed","Thu","Fri"],start:"10:00",end:"16:00",active:true};
+  return`<div class="mh"><h2>Add counsellor</h2><button class="btn quiet sm" data-act="mclose" aria-label="Close">Close</button></div>
+   ${SETUP.branches.length?"":'<div class="note">Set up your college departments on the College Dashboard first.</div>'}
+   <div class="fg"><label>Counsellor name<input class="fi" id="cn" value="${esc(v.name)}" placeholder="e.g. Dr. Anita Rao"></label>
+   <label>Counsellor ID<input class="fi" id="ci" value="${esc(v.id)}" ></label>
+   <label>Email address<input class="fi" id="ce" type="email" value="${esc(v.email)}" placeholder="name@college.edu"></label>
+   <label>Department<select class="fi" id="cdp">${SETUP.branches.map(b=>`<option value="${esc(b.code)}" ${b.code===v.dept?"selected":""}>${esc(b.code)} · ${esc(b.name)}</option>`).join("")}</select></label>
+   <label>Maximum students<input class="fi" id="cm" type="number" min="1" max="50" value="${v.max}"></label>
+   <label>Status<select class="fi" id="ca"><option value="active" ${v.active?"selected":""}>Active</option><option value="inactive" ${v.active?"":"selected"}>Inactive</option></select></label></div>
+   <div class="fl"><span>Working days</span><div class="dchips">${DAYS.map(d=>`<label class="dchip"><input type="checkbox" class="cdv" value="${d}" ${v.days.includes(d)?"checked":""}><span>${d}</span></label>`).join("")}</div></div>
+   <div class="fg"><label>Working hours from<input class="fi" id="cs" type="time" value="${v.start}"></label><label>Working hours to<input class="fi" id="ct" type="time" value="${v.end}"></label></div>
+   <div class="ferr" id="cferr" role="alert"></div>
+   <div class="actions"><button class="btn" data-act="csave" ${SETUP.branches.length?"":"disabled"}>Add counsellor</button><button class="btn quiet" data-act="mclose">Cancel</button></div>`}
+function saveCons(){const m=st.modal,e=m.id?C.find(x=>x.id===m.id):null,q=i=>$("#"+i).value.trim(),err=[];
+  const max=Math.floor(+$("#cm").value),maxErr=!(max>=1&&max<=50)?"Maximum students must be between 1 and 50.":e&&max<ld(e)?`Maximum students cannot be below the ${ld(e)} students already allocated.`:"";
+  if(e){if(maxErr){$("#cferr").innerHTML="• "+esc(maxErr);return}
+    e.max=max;toast("Counsellor updated.");closeModal();render();return}
+  const name=q("cn"),id=q("ci"),email=q("ce"),dept=$("#cdp").value,days=[...document.querySelectorAll(".cdv:checked")].map(x=>x.value),start=$("#cs").value,end=$("#ct").value,active=$("#ca").value==="active";
+  if(!name)err.push("Enter the counsellor's name.");if(!id)err.push("Enter a counsellor ID.");else if(C.some(x=>x.id.toLowerCase()===id.toLowerCase()))err.push("That counsellor ID is already used.");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))err.push("Enter a valid email address.");if(!dept)err.push("Choose a department.");
+  if(maxErr)err.push(maxErr);
+  if(!days.length)err.push("Choose at least one working day.");if(!start||!end||start>=end)err.push("Working hours must end after they start.");
+  if(err.length){$("#cferr").innerHTML=err.map(x=>"• "+esc(x)).join("<br>");return}
+  C.push(mkC({id,name,email,dept,max,days:DAYS.filter(d=>days.includes(d)),start,end,active}));toast("Counsellor added.");
+  closeModal();render()}
+function stuRow(k){const s=byId(k.sid);return`<div class="mrow"><div><b>${esc(s?.name||k.sid)}</b> <span class="muted small">${esc(k.sid)} · ${esc(s?.branch)}-${esc(s?.section)}</span><br><span class="muted small">${k.id} · ${esc(k.types.join(", "))}</span></div></div>`}
+function profileHTML(c){const act=K.filter(k=>k.cid===c.id&&k.status!=="completed"),done=K.filter(k=>k.cid===c.id&&k.status==="completed");
+  return`<div class="mh"><div><h2>${esc(c.name)}</h2><span class="muted small">${esc(c.id)} · ${esc(c.dept)}</span></div><button class="btn quiet sm" data-act="mclose">Close</button></div>
+   <dl class="pf"><div><dt>Status</dt><dd>${c.active?'<span class="chip c-sage">Active</span>':'<span class="chip c-none">Inactive</span>'}</dd></div><div><dt>Email</dt><dd>${esc(c.email)||'<span class="muted">Not provided</span>'}</dd></div><div><dt>Working days</dt><dd>${esc(daysStr(c.days))}</dd></div><div><dt>Working hours</dt><dd>${c.start} to ${c.end}</dd></div><div><dt>Workload</dt><dd class="num">${act.length} of ${c.max} · ${Math.max(0,c.max-act.length)} free</dd></div><div><dt>Completed cases</dt><dd class="num">${done.length}</dd></div></dl>
+   <h3 style="margin:16px 0 6px">Allocated students</h3>${act.map(stuRow).join("")||'<p class="muted small">No students are allocated right now.</p>'}
+   ${done.length?`<h3 style="margin:16px 0 6px">Completed cases</h3>${done.map(stuRow).join("")}`:""}
+   <div class="actions" style="margin-top:16px"><button class="btn quiet" data-act="cedit" data-id="${c.id}">Edit counsellor</button></div>`}
+function consCard(c){const l=ld(c),dn=K.filter(k=>k.cid===c.id&&k.status==="completed").length,full=l>=c.max,w=Math.min(100,l/c.max*100),cl=full?"full":w>=75?"high":"ok";
+  return`<article class="cc ${c.active?"":"off"}" data-act="cprofile" data-id="${c.id}" tabindex="0" role="button" aria-label="Open profile of ${esc(c.name)}">
+   <div class="cc-h"><div><h3>${esc(c.name)}</h3><span class="muted small">${esc(c.id)} · ${esc(c.dept)}</span></div>${c.active?"":'<span class="chip c-none">Inactive</span>'}</div>
+   <div class="muted small" style="overflow-wrap:anywhere">${esc(c.email)||"No email on record"}</div>
+   <div><div class="meter ${cl}" role="img" aria-label="${l} of ${c.max} students allocated"><i style="width:${w}%"></i></div><p class="small" style="margin-top:6px"><b class="num">${l} of ${c.max}</b> allocated · <b class="num">${Math.max(0,c.max-l)}</b> slots available · <b class="num">${dn}</b> completed ${full?'<span class="chip c-rose">At capacity</span>':""}</p></div>
+   <dl class="cc-d"><div><dt>Working days</dt><dd>${esc(daysStr(c.days))}</dd></div><div><dt>Working hours</dt><dd>${c.start} to ${c.end}</dd></div></dl>
+   <div class="cc-a"><button class="btn quiet sm" data-act="cedit" data-id="${c.id}">Edit counsellor</button></div></article>`}
+function pageCons(){const a=C.filter(c=>c.active).length;
+  return`<div class="ph"><div><h1>Counsellors</h1></div></div>
+   ${C.length?`<p class="muted small" style="margin:-8px 0 16px">${C.length} counsellors · ${a} active · ${C.reduce((n,c)=>n+ld(c),0)} students allocated</p><div class="cons">${C.map(consCard).join("")}</div>`:'<div class="empty">No counsellors yet. Add the first one with the button above.</div>'}`}
+/* ---- support plan workflow ---- */
+const SKIP_H=["Support plan"];
+const linkRow=x=>{const u=[...new Set(String(x).match(/https?:\/\/[^\s)]+/g)||[])];return u.length?`<p class="small" style="margin:6px 0 0">Open: ${u.map(l=>`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(l.replace(/^https?:\/\//,""))}</a>`).join(" · ")}</p>`:""}
+const wizTypes=w=>w.types.map(id=>TYPES.find(t=>t.id===id));
+function buildDraftMulti(s,types,region){const out=[];types.forEach(t=>buildDraft(s,t,region).forEach(x=>{if(!out.some(o=>o.h===x.h))out.push(x)}));
+  return[...out.filter(x=>x.h==="Support plan"),...out.filter(x=>x.h!=="Support plan")]}
+function buildEmail(s,w){const first=s.name.split(" ")[0],sec=w.secs.filter(x=>!SKIP_H.includes(x.h));
+  const b=[`Dear ${first},`,"",`We are writing from ${SETUP.college} to share a study support plan prepared for you. Please read it and keep it for reference.`,""];
+  sec.forEach(x=>{b.push(x.h,x.t,"")});
+  b.push(`If you have questions, reply to this email or visit the student support office during college hours (${SETUP.days.join(", ")}, ${SETUP.start} to ${SETUP.end}).`,"","With best wishes,",`Student Support Team, ${SETUP.college}`);
+  return{to:s.email||"",subject:`Your study support plan from ${SETUP.college}`,body:b.join("\n")}}
+function resetWiz(x){const w=st.wiz;Object.keys(w).forEach(k=>delete w[k]);Object.assign(w,{step:1,reached:1,sid:null,region:(SETUP&&SETUP.state)||"",hours:"2",focus:[],subs:null,subsFor:null,reasons:[],rdays:["Mon"],rhours:"2",src:null,types:[],secs:[],busy:false,email:null,sending:false,sent:null,err:null,assigned:null,q:"",useNote:false},x||{})}
+function wizSteps(){const w=st.wiz;
+  const N=[["Student","search",[1]],["Counsellor","users",[2]],["Support","heart",[4]],["Draft","pen",[5,6]],["Send","arrow",[7]]];
+  return`<ol class="wsteps">${N.map(([l,i,set])=>{const done=Math.max(...set)<w.step,now=set.includes(w.step);
+    return`<li class="${done?"done":now?"now":""}"><span class="wi">${ic(done?"check":i)}</span>${done&&!w.sent?`<button data-act="step" data-n="${set[0]}">${l}</button>`:l}</li>`}).join("")}</ol>`}
+function wizList(q){q=(q||"").toLowerCase();const l=S.filter(s=>flagged(s)&&(!q||s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q))).sort((a,b)=>b.pred.p-a.pred.p).slice(0,7);
+  return l.map(s=>{const k=activeCase(s.id),c=k&&k.cid?C.find(x=>x.id===k.cid):null;return`<button data-act="wpick" data-id="${esc(s.id)}" class="${s.id===st.wiz.sid?"on":""}"><span class="who"><b>${esc(s.name)}</b><span>${esc(s.id)} · ${esc(s.branch)}-${esc(s.section)}</span></span><span><span class="num muted">${pct(s.pred.p)}</span></span></button>`}).join("")||'<div class="empty">No flagged students. Students appear here after they are evaluated and flagged.</div>'}
+function wizBanners(w,s){
+  return`${w.sent&&!w.sent.hide?`<div class="success" id="sentBar" style="transition:opacity .35s">${ic("check")}${w.sent.real?"Email sent to "+esc(w.sent.to)+".":"Plan saved. No email was sent because email is not set up on the server."}</div>`:""}`}
+/* ---- case state, shared by the wizard and Tracked cases ---- */
+const PLACEHOLDER="Counsellor assignment only";
+const hasPlan=k=>k.types.some(t=>t!==PLACEHOLDER);
+function caseState(k){
+  if(k.status==="completed")return["Completed","c-sage"];
+  if(!k.cid)return["Not assigned","c-none"];
+  if(hasPlan(k))return["Plan emailed","c-sage"];
+  if(k.notes.length)return["Note received","c-amber"];
+  return["Waiting for counsellor's note","c-sand"]}
+const notesHTML=notes=>notes.slice().reverse().map(n=>`<div class="note" style="margin-bottom:8px"><small class="muted">${esc(n.date)} · ${esc(n.author)}</small><br>${esc(n.text)}</div>`).join("");
+function backToCases(msg){resetWiz();render();toast(msg);setTimeout(()=>{const t=document.getElementById("track");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})},60)}
+const REASONS=["Difficulty understanding concepts","Irregular attendance","Not enough study time","Needs more practice","Exam anxiety","Travel or hostel difficulties","Needs help with time management"];
+const splitSubs=t=>String(t||"").split(/[;|]/).map(x=>x.trim()).filter(Boolean);
+function chips(list,sel,act){return`<div class="dchips">${list.map(x=>`<label class="dchip"><input type="checkbox" value="${esc(x)}" data-act="${act}" ${sel.includes(x)?"checked":""}><span>${esc(x)}</span></label>`).join("")}</div>`}
+function optBlock(w,s){
+  const all=splitSubs(s.failedSubjects);if(w.subsFor!==s.id){w.subs=all.slice();w.subsFor=s.id}
+  const days=(SETUP&&SETUP.days)||["Mon","Tue","Wed","Thu","Fri"];
+  return`<div class="dsec">
+   <div class="fl"><span>Subjects the student still has to clear</span>${all.length?chips(all,w.subs,"sub"):'<p class="muted small">No subjects are recorded for this student.</p>'}</div>
+   <div class="fl"><span>Reasons noted by the counsellor (tick what applies)</span>${chips(REASONS,w.reasons,"reason")}</div>
+   <label class="fl" style="display:block"><span>Study hours per day outside college</span><select class="fi" data-act="hours" aria-label="Study hours per day">${["1","2","3","4"].map(h=>`<option ${w.hours===h?"selected":""}>${h}</option>`).join("")}</select></label>
+   <div class="fl"><span>Focus areas (optional)</span>${chips(FOCUS,w.focus,"focus")}</div>
+   ${w.types.includes("time")?`<div class="fl"><span>Remedial classes at college, after college hours (days)</span>${chips(days,w.rdays,"rday")}</div>`:""}
+  </div>`}
+function wizBody(){const w=st.wiz,s=byId(w.sid);
+  if(w.sent)return wizBanners(w,s);
+  if(w.step===1)return`<h2>Select a student to support</h2><div class="search" style="max-width:none">${ic("search")}<input id="wq" type="text" placeholder="Search flagged students" value="${esc(w.q)}" aria-label="Search flagged students"></div><div class="pick" id="wlist">${wizList(w.q)}</div>`;
+  if(w.step===2)return`<h2>Assign a counsellor</h2>${counsUI(s.id)}<div class="actions"><button class="btn quiet" data-act="newPlan">Cancel</button></div>`;
+  if(w.step===4){const k=activeCase(s.id),none=w.types.includes("none"),has=k&&k.notes.length,ai=w.types.some(x=>x==="acad"||x==="time");
+    return`<h2>What kind of support?</h2><p class="muted small">For ${esc(s.name)} (${esc(s.id)}).</p>${has?`<div class="dsec"><h3>Counsellor's note</h3>${notesHTML(k.notes)}</div>`:""}<div class="pick">${TYPES.map(t=>`<label class="${w.types.includes(t.id)?"on":""}"><input type="checkbox" value="${t.id}" data-act="type" ${w.types.includes(t.id)?"checked":""}><div><b>${t.t}</b></div></label>`).join("")}</div>
+    ${has&&ai?`<label class="dchip" style="display:inline-flex;margin-top:12px"><input type="checkbox" data-act="usenote" ${w.useNote?"checked":""}><span>Provide the counsellor's note to the AI</span></label>`:""}
+    ${!none&&(w.types.includes("acad")||w.types.includes("time"))?optBlock(w,s):""}
+    <div class="actions">${none?`<button class="btn" data-act="resolve">Mark as completed</button>`:`<button class="btn" data-act="step" data-n="5" ${w.types.length?"":"disabled"}>Continue</button>`}<button class="btn quiet" data-act="newPlan">Cancel</button></div>`}
+  if(w.step===5)return`<h2>Generate the draft</h2>
+    <div class="actions"><button class="btn" data-act="gen" ${w.busy?"disabled":""}>${w.busy?'<span class="spin"></span> Writing draft…':ic("pen")+"Generate draft"}</button></div>`;
+  if(w.step===6)return`<h2>Review and edit</h2>
+    ${w.src==="ai"?'<div class="note">Written by an AI assistant from the subjects and reasons you chose. It was given no name, ID, email or marks. Please read every line before you send it.</div>':'<div class="note">A standard template was used. The AI assistant was not used or was not available.</div>'}
+    ${w.secs.map((x,i)=>`<div class="dsec"><h3>${esc(x.h)}</h3><textarea data-sec="${i}" rows="${Math.min(12,x.t.split("\n").length+1)}" aria-label="${esc(x.h)}">${esc(x.t)}</textarea>${linkRow(x.t)}</div>`).join("")}
+    <div class="actions" style="margin-top:14px"><button class="btn" data-act="toEmail">Continue</button><button class="btn quiet" data-act="newPlan">Discard draft</button></div>`;
+  const e=w.email;
+  return`<h2>Email preview</h2><p class="muted small">This is exactly what the student will receive. You can edit it before sending.</p>
+   <div class="fg" style="margin-top:12px"><label>To<input class="fi" value="${esc(e.to)}" readonly aria-label="Recipient"></label><label>Subject<input class="fi" id="esub" value="${esc(e.subject)}"></label></div>
+   <label class="fl" style="display:block;margin-top:10px"><span>Message</span><textarea id="ebody" rows="16" style="border-color:#d6d3c8;background:var(--surface)">${esc(e.body)}</textarea></label>
+   ${linkRow(e.body)}
+   ${w.err?`<div class="ferr" role="alert" style="display:block;margin-top:10px"><b>The email was not sent.</b> ${esc(w.err)} Nothing was marked as sent. You can try again.</div>`:""}
+   ${e.to?"":'<div class="ferr" role="alert" style="display:block;margin-top:10px">This student has no email address on record, so nothing can be sent.</div>'}
+   <div class="actions" style="margin-top:12px"><button class="btn sage" data-act="sendEmail" ${w.sending||!e.to?"disabled":""}>${w.sending?'<span class="spin"></span> Sending…':w.err?"Try again":"Send to Student"}</button><button class="btn quiet" data-act="step" data-n="6">Back to draft</button></div>
+`}
+function caseDetail(k){
+  const s=byId(k.sid)||{name:k.sid,id:k.sid,branch:"",section:""},c=C.find(x=>x.id===k.cid),[lab,cls]=caseState(k),plans=k.types.filter(t=>t!==PLACEHOLDER);
+  return`<div class="ph"><div><h1>${esc(s.name)}</h1><p class="muted">${esc(k.id)} · ${esc(s.id)} · ${esc(s.branch)}${s.section?"-"+esc(s.section):""}</p></div><button class="btn quiet" data-act="closecase">Back to cases</button></div>
+  <section><div class="sech"><h2>Status</h2><span class="chip ${cls}">${esc(lab)}</span></div>
+   <p>${c?`Counsellor: <b>${esc(c.name)}</b> (${esc(c.dept)}).`:"No counsellor is assigned yet."}${plans.length?` Support: ${esc(plans.join(", "))}.`:""}</p></section>
+  <section><h2 style="margin-bottom:12px">Counsellor's note</h2>${k.notes.length?notesHTML(k.notes):`<p class="muted">${c?esc(c.name)+" has not added a note yet. This page updates by itself when the note arrives.":"Assign a counsellor to get a note."}</p>`}
+   ${k.notes.length&&k.status!=="completed"&&!hasPlan(k)?`<div class="actions" style="margin-top:14px"><button class="btn" data-act="addhelp" data-sid="${esc(k.sid)}">Add support plan</button></div>`:""}</section>
+  ${k.log&&k.log.length?`<section><h2 style="margin-bottom:8px">Case history</h2><ul style="list-style:none;margin:0;padding:0">${k.log.slice().reverse().map(e=>`<li style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(e.t)}</b> <small class="muted">${esc(e.d)}</small><br><span class="muted" style="white-space:pre-line">${esc(String(e.x).replace(/(met the student on [\d-]+\.) /,"$1\n"))}</span></li>`).join("")}</ul></section>`:""}`}
+function pageInterv(){
+  const list=K.slice().sort((a,b)=>b.opened.localeCompare(a.opened)||b.id.localeCompare(a.id));
+  if(st.openCase){const k=K.find(x=>x.id===st.openCase);if(k)return caseDetail(k);st.openCase=null}
+  const row=k=>{const s=byId(k.sid),c=C.find(x=>x.id===k.cid),[lab,cls]=caseState(k),pl=k.types.filter(t=>t!==PLACEHOLDER);return`<tr data-act="opencase" data-id="${esc(k.id)}" tabindex="0" style="cursor:pointer"><td class="num">${k.id}</td><td class="who"><b>${esc(s?.name||k.sid)}</b><span>${pl.length?esc(pl.join(", ")):"Plan not added yet"}</span></td><td>${c?esc(c.name):'<span class="muted">Not assigned yet</span>'}</td><td><span class="chip ${cls}">${esc(lab)}</span></td></tr>`};
+  return`<div class="ph"><div><h1>Intervention Centre</h1></div></div>
+  <section class="wlay"><div>${wizSteps()}</div><div>${wizBody()}</div></section>
+  <section id="track"><div class="sech"><h2>Tracked cases</h2></div>
+   ${list.length?`<div class="tg"><div class="tw" id="cases" style="max-height:640px;overflow-y:auto"><table><thead><tr><th>Case</th><th>Student</th><th>Counsellor</th><th>Status</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div></div>`:'<div class="empty">No cases are being tracked. Cases appear here after you assign a counsellor.</div>'}</section>`}
+/* ================= predictions ================= */
+const API_BASE="/api",LOGIN_PAGE="../index.html";
+async function api(path,body){
+  const r=await fetch(API_BASE+path,{method:body?"POST":"GET",credentials:"include",headers:Object.assign({Accept:"application/json"},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401){location.replace(LOGIN_PAGE);throw new Error("Please sign in.")}
+  if(!r.ok)throw new Error(j.message||j.error||"Something went wrong. Please try again.");
+  return j}
+/* the prediction model runs on the server; the answer is saved there and shown here */
+async function remotePredict(ids,progress){
+  let n=0,fail=0,msg="";
+  for(let i=0;i<ids.length;i+=25){const part=ids.slice(i,i+25);
+    try{const j=await api("/students/predict",{ids:part});
+      (j.students||[]).forEach(u=>{const s=byId(u.id);if(s){Object.assign(s,u);n++}});
+      (j.results||[]).filter(r=>r.status!=="ok").forEach(r=>{fail++;if(!msg)msg=r.status==="missing_inputs"?"The model needs: "+r.missing.join(", ")+".":(r.error||"Student not found.")})
+    }catch(e){fail+=part.length;msg=msg||e.message}
+    if(progress)progress(Math.min(i+25,ids.length),ids.length)}
+  return{n,fail,msg:msg||"Nothing could be evaluated."}}
+/* ================= AI draft ================= */
+/* The AI runs on the server (Gemini). It is never given a student's name, ID, email, marks or risk result: only the subjects to clear and the reasons
+   you tick, your study-hour and remedial choices, the college days and hours and, for scholarships, the college's state. With no AI key the server
+   still writes the plan from its standard template, using the same choices. */
+const HEADS={acad:["Academic goals","Weekly learning targets","Self-assessment and checkpoints"],time:["General study timetable (after college hours)"]};
+async function aiDraft(s,w,base){
+  const want=w.types.filter(x=>x==="acad"||x==="time"||x==="schol");
+  if(!want.length)return{secs:base,src:"template"};
+  const secs=base.slice(),opts={hours:Number(w.hours)||2,focus:w.focus||[],reasons:w.reasons||[],subjects:w.subs||[],remedial_days:w.rdays||[],remedial_hours:Number(w.rhours)||2};
+  if(w.useNote){const k=activeCase(s.id);if(k&&k.notes.length)opts.note=k.notes.map(n=>n.text).join(" ")}
+  let used=0;
+  for(const t of want){
+    try{
+      const j=await api("/drafts",{student_id:s.id,type:t,region:w.region||"",options:opts});
+      const mid=(j.sections||[]).filter(x=>x.h!=="Support plan"&&x.h!=="Note for staff");
+      if(t==="schol"){const k=secs.findIndex(x=>x.h==="Scholarship and financial assistance");
+        if(j.source==="ai"&&mid[0]&&k>=0){secs[k]={h:secs[k].h,t:mid[0].t+"\n\n"+scholDocs()};used++}}
+      else mid.forEach(m=>{const k=secs.findIndex(x=>x.h===m.h);if(k>=0&&m.t.length>20){secs[k]={h:m.h,t:m.t};if(j.source==="ai")used++}})
+    }catch(e){}}
+  return used?{secs,src:"ai"}:{secs,src:"template"}}
+/* ================= events ================= */
+document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t||t.tagName==="INPUT"||t.tagName==="TEXTAREA")return;const a=t.dataset.act,d=t.dataset,w=st.wiz,again=()=>render();
+  switch(a){
+   case"nav":go(d.r);break;
+   case"dept":setScope(d.b,"all");break;
+      case"scroll":$("#car").scrollBy({left:d.d*270,behavior:"smooth"});break;
+   case"open":st.pid=d.id;go("student");break;
+   case"back":if(!st.scope.branch&&byId(st.pid))st.scope.branch=byId(st.pid).branch;go("branch");break;
+   case"section":st.section=d.v;st.limit=15;again();break;
+   case"sem":st.sem=+d.v;again();break;
+   case"status":st.scope.status=d.v;st.limit=15;again();break;
+   case"more":st.limit+=15;$("#dir").innerHTML=dirTable();break;
+   case"clearF":st.f={fee:"all",cs:"all"};st.scope.status="all";st.q="";st.limit=15;again();break;
+   case"dtab":st.dtab=d.v;$("#dana").innerHTML=danaHTML();break;
+   case"predict":{if(st.predicting)break;st.predicting=d.id;again();remotePredict([d.id]).then(r=>{st.predicting=null;again();toast(r.n?"Student prediction is ready.":r.msg)});break}
+   case"predictAll":{if(st.busyAll)break;const ids=scopeList().filter(s=>!s.predicted).map(s=>s.id);if(!ids.length){toast("Every student here has already been evaluated.");break}
+     st.busyAll=true;st.prog={n:0,tot:ids.length};again();remotePredict(ids,(n,tot)=>{st.prog={n,tot};const b=document.getElementById("predProg");if(b)b.textContent=`${n} of ${tot} evaluated`}).then(r=>{st.busyAll=false;st.prog=null;again();toast(r.n?`${r.n} student${r.n===1?"":"s"} evaluated.`+(r.fail?` ${r.fail} could not be evaluated. ${r.msg}`:""):r.msg)});break}
+   case"makePlan":resetWiz({step:2,sid:d.id});go("interventions");break;
+   /* setup + upload */
+   case"freshAsk":st.fresh.ask=true;rerenderSetup();break;
+   case"freshNo":st.fresh.ask=false;rerenderSetup();break;
+   case"freshYes":if(!DEMO)DEMO={S:JSON.parse(JSON.stringify(S)),C:JSON.parse(JSON.stringify(C)),K:JSON.parse(JSON.stringify(K)),SETUP:JSON.parse(JSON.stringify(SETUP))};
+     S=[];K=[];C=[];SETUP={college:"",year:"",days:[],start:"",end:"",branches:[]};Object.assign(st,{up:null,upDone:null});st.scope={branch:null,status:"all"};st.fresh={ask:false,form:newForm(),mode:"fresh"};resetWiz();render();document.getElementById("setup").scrollIntoView({behavior:"smooth"});break;
+   case"backDemo":S=JSON.parse(JSON.stringify(DEMO.S));C=JSON.parse(JSON.stringify(DEMO.C));K=JSON.parse(JSON.stringify(DEMO.K));SETUP=JSON.parse(JSON.stringify(DEMO.SETUP));st.fresh={ask:false,form:null,mode:"demo"};st.up=null;st.upDone=null;st.scope={branch:null,status:"all"};resetWiz();render();break;
+   case"saveSetup":{readForm();const F=st.fresh.form,codes=F.br.map(b=>b.code);
+     if(!F.college.trim())return toast("Please enter the college name.");if(!F.days.length)return toast("Choose at least one working day.");
+     if(codes.some(c=>!c))return toast("Give every branch a short name, for example ECE.");if(new Set(codes).size!==codes.length)return toast("Two branches have the same short name.");
+     SETUP={college:F.college.trim(),year:F.year,days:F.days,start:F.start,end:F.end,branches:F.br.map(b=>({code:b.code,name:b.name.trim()||b.code,sections:Array.from({length:b.ns},(_,k)=>String.fromCharCode(65+k))}))};
+     makeCounsellors();st.fresh.form=null;render();toast(`Setup saved. ${SETUP.branches.length} branch${SETUP.branches.length>1?"es":""} added.`);break}
+   case"sample":setRows(d.k==="3"?"sample_3_branches.csv":"sample_with_problems.csv",sampleRows(d.k));break;
+   case"clearUp":st.up=null;rerenderSetup();break;
+   case"upAgain":st.upDone=null;rerenderSetup();break;
+   case"addBranch":{const rows=st.up.rows.slice(1),bi=st.up.map.branch,si=st.up.map.section,secs=[...new Set(rows.filter(r=>String(r[bi]).trim().toUpperCase()===d.b).map(r=>String(r[si]).trim().toUpperCase()).filter(Boolean))].sort();
+     SETUP.branches.push({code:d.b,name:d.b,sections:secs.length?secs:["A"]});makeCountsFix();rerenderSetup();toast(`${d.b} added to your setup with sections ${(secs.length?secs:["A"]).join(", ")}.`);break}
+   case"addSection":{const b=brOf(d.b);b.sections.push(d.s);b.sections.sort();rerenderSetup();toast(`Section ${d.s} added to ${d.b}.`);break}
+   case"import":doImport();break;
+   /* wizard */
+   case"hback":history.back();break;
+   case"hfwd":history.forward();break;
+   case"wpick":st.openCase=null;resetWiz({step:2,sid:d.id});wizPush();again();break;
+   case"opencase":st.openCase=d.id;again();scrollTo(0,0);break;
+   case"closecase":st.openCase=null;again();break;
+   case"addhelp":st.openCase=null;resetWiz({step:4,sid:d.sid});wizPush();again();scrollTo(0,0);break;
+   case"step":w.step=+d.n;wizPush();again();break;
+   case"gen":{w.busy=true;w.step=5;w.src=null;const tok=w.tok=Date.now(),s=byId(w.sid);again();(async()=>{const base=buildDraftMulti(s,w.types,w.region);const r=await aiDraft(s,w,base);if(w.tok!==tok)return;w.busy=false;w.secs=r.secs;w.src=r.src;w.step=6;again()})();break}
+   case"toEmail":{w.email=buildEmail(byId(w.sid),w);w.err=null;w.step=7;wizPush();again();break}
+   case"sendEmail":{if(w.sending)return;w.sending=true;w.err=null;again();setTimeout(async()=>{
+      const s=byId(w.sid),T=wizTypes(w).map(x=>x.t);
+      try{const j=await api("/cases/plan",{student_id:s.id,types:T,sections:w.secs,source:w.src||"template",sent_to:w.email.to,subject:w.email.subject,body:w.email.body});
+        const k=upsertCase(j.case);w.sending=false;const sentRef=w.sent={to:w.email.to,caseId:k.id,real:!!j.emailed};again();
+        /* the green "Email sent" bar stays for 5 seconds, then the whole wizard is reset and everything is normal again */
+        setTimeout(()=>{const bar=document.getElementById("sentBar");if(bar)bar.style.opacity="0"},4650);
+        setTimeout(()=>{if(st.wiz.sent===sentRef){resetWiz();render()}},5000)}
+      catch(e){w.sending=false;w.err=e.message;again()}},900);break}
+   case"assignPick":{assignCase(w.sid,d.cid).then(r=>{if(typeof r==="string")return toast(r);backToCases("Counsellor assigned. The case is now in Tracked cases.")});break}
+   case"resolve":{const k=activeCase(w.sid);if(!k)return toast("No open case for this student.");api("/cases/"+k.id+"/resolve",{}).then(j=>{upsertCase(j.case);backToCases("Case marked as completed.")}).catch(e=>toast(e.message));break}
+   case"newPlan":st.openCase=null;resetWiz();again();break;
+   /* counsellors */
+   case"cedit":openModal({type:"form",id:d.id});break;
+   case"cprofile":openModal({type:"profile",id:d.id});break;
+   case"mclose":closeModal();break;
+   case"csave":saveCons();break;
+   case"logout":api("/auth/logout",{}).finally(()=>location.replace(LOGIN_PAGE));break
+  }});
+function makeCountsFix(){if(!C.length)makeCounsellors();else{const b=SETUP.branches[SETUP.branches.length-1];for(let k=0;k<2;k++)C.push(mkC({id:nextCId(),name:freeName(),dept:b.code,max:15,avail:"Mon-Fri 10:00-16:00"}))}}
+document.addEventListener("change",e=>{const t=e.target,w=st.wiz;
+  if(t.dataset.act==="type"){if(t.value==="none")w.types=t.checked?["none"]:[];else{w.types=w.types.filter(x=>x!=="none");const i=w.types.indexOf(t.value);if(i<0)w.types.push(t.value);else w.types.splice(i,1)}render()}
+  if(t.dataset.act==="usenote")w.useNote=t.checked;
+  if(t.dataset.act==="region"){w.region=t.value;render()}
+  if(t.dataset.act==="hours"){w.hours=t.value}
+  const toggle=(arr,v)=>{const i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1)};
+  if(t.dataset.act==="sub")toggle(w.subs,t.value);
+  if(t.dataset.act==="reason")toggle(w.reasons,t.value);
+  if(t.dataset.act==="rday")toggle(w.rdays,t.value);
+  if(t.dataset.act==="focus"){const i=w.focus.indexOf(t.value);if(i<0)w.focus.push(t.value);else w.focus.splice(i,1)}
+  if(t.dataset.act==="f"){st.f[t.dataset.k]=t.value;st.limit=15;render()}
+  if(t.classList.contains("map")){st.up.map[t.dataset.k]=t.value;rerenderSetup()}
+  if(t.id==="sheet"){const u=st.up;u.sheet=t.value;u.rows=XLSX.utils.sheet_to_json(u.wb.Sheets[t.value],{header:1,defval:""});u.map=autoMap(u.rows[0]||[]);rerenderSetup()}
+  if(t.id==="fn"){readForm();const F=st.fresh.form,n=Math.max(1,Math.min(12,+t.value||1));while(F.br.length<n)F.br.push({code:"",name:"",ns:2});F.br.length=n;F.n=n;rerenderSetup()}
+  if(t.classList.contains("fbs")){readForm();rerenderSetup()}});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="q"){st.q=t.value;st.limit=15;$("#dir").innerHTML=dirTable()}
+  if(t.id==="wq"){st.wiz.q=t.value;$("#wlist").innerHTML=wizList(t.value)}
+  if(t.id==="esub")st.wiz.email.subject=t.value;if(t.id==="ebody")st.wiz.email.body=t.value;
+  if(t.dataset.sec!=null)st.wiz.secs[+t.dataset.sec].t=t.value;
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&st.modal)closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".cc")){e.preventDefault();e.target.click()}});
+document.addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
+/* ================= start ================= */
+api("/state").then(j=>{S=j.students;C=j.counsellors.map(mkC);
+  K=j.cases;     /* cases, goals, notes and the timeline are all saved in the database */
+  TODAY=j.today;SETUP=j.setup;
+  DEMO={S:JSON.parse(JSON.stringify(S)),C:JSON.parse(JSON.stringify(C)),K:JSON.parse(JSON.stringify(K)),SETUP:JSON.parse(JSON.stringify(SETUP))};st.fresh.mode="demo";render()})
+ .catch(e=>{$("#view").innerHTML='<div class="empty">The college data did not load. Refresh the page.</div>'});
+
+/* ================= counsellor updates =================
+   Counsellors add notes and update their follow-up sessions from their own page. Every 30 seconds (and when this tab is shown again)
+   the dashboard asks the backend for the cases and redraws ONLY IF something changed, and only when nothing is being typed or open. */
+(function(){
+  let busy=false;
+  async function refreshCases(){
+    if(busy||document.hidden||!K||st.modal) return;
+    const a=document.activeElement; if(a&&a.matches&&a.matches("input,textarea,select")) return;
+    if(st.wiz&&st.wiz.sid&&!st.wiz.sent) return;                 /* in the middle of the intervention steps */
+    busy=true;
+    try{ const j=await api("/state"); if(JSON.stringify(j.cases)!==JSON.stringify(K)&&!st.modal){ K=j.cases; render(); } }
+    catch(e){} finally{ busy=false; }
+  }
+  setInterval(refreshCases,30000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refreshCases(); });
+})();
+</script>
+<!-- v2: Student Intelligence merged into College Dashboard -->
+
+</body></html>

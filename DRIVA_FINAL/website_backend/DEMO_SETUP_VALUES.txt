@@ -1,0 +1,16 @@
+Setup page values for the demo files
+College name: any name you like. The 8 counsellor emails in demo_counsellors end in @sunrisecollege.edu. To get emails that match YOUR college name, run
+  python tests/make_demo_data.py ../demo_files "Your College Name"     (from website_backend)
+Academic year: 2026-27 (2026-2027 and 202627 are accepted too)
+State: your choice (for example Telangana)
+College starts 09:30, ends 16:30, working days Mon-Fri
+Branches (4):
+  CSE  Computer Science and Engineering          2 sections (A, B)
+  CSM  CSE (AI and Machine Learning)             2 sections (A, B)
+  ECE  Electronics and Communication Engineering 2 sections (A, B)
+  IT   Information Technology                    1 section  (A)
+Then upload demo_students and demo_counsellors (xlsx or csv) from the demo_files folder.
+Demo data: 25 students in every section (175 in total) and 8 counsellors, 2 for each department. Marks, subjects and names are made up.
+Student emails look like firstnamelastname@gmail.com and are made up: they may belong to real people, so do NOT send emails to them.
+Four students use the team's real emails (S0009 Charvee, S0056 Ananya, S0118 Nitika, S0157 Harshini), all with high predicted risk. Send test emails only to these four.
+Counsellor sign-in: a counsellor's email from demo_counsellors (for example nishaverma@sunrisecollege.edu) and the COUNSELLOR_PASSWORD from your .env.
