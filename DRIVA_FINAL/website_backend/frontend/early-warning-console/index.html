@@ -733,7 +733,7 @@ function wizBody(){const w=st.wiz,s=byId(w.sid);
   if(w.step===5)return`<h2>Generate the draft</h2>
     <div class="actions"><button class="btn" data-act="gen" ${w.busy?"disabled":""}>${w.busy?'<span class="spin"></span> Writing draft…':ic("pen")+"Generate draft"}</button></div>`;
   if(w.step===6)return`<h2>Review and edit</h2>
-    ${w.src==="ai"?'<div class="note">Written by an AI assistant from the subjects and reasons you chose. It was given no name, ID, email or marks. Please read every line before you send it.</div>':'<div class="note">A standard template was used. The AI assistant was not used or was not available.</div>'}
+    ${w.src==="ai"?'<div class="note">Written by an AI assistant from the subjects and reasons you chose. </div>':' '}
     ${w.secs.map((x,i)=>`<div class="dsec"><h3>${esc(x.h)}</h3><textarea data-sec="${i}" rows="${Math.min(12,x.t.split("\n").length+1)}" aria-label="${esc(x.h)}">${esc(x.t)}</textarea>${linkRow(x.t)}</div>`).join("")}
     <div class="actions" style="margin-top:14px"><button class="btn" data-act="toEmail">Continue</button><button class="btn quiet" data-act="newPlan">Discard draft</button></div>`;
   const e=w.email;
