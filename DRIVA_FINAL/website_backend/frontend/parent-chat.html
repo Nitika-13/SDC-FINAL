@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- PAGE: the parent's chat with the student's counsellor. Opened from the link in the invitation email (https://.../parent-chat.html#t=TOKEN).
+     The token is in the part after '#', which the browser never sends to a server or puts in a referrer. The page posts it once to /api/parent/accept,
+     receives a cookie session, removes the token from the address bar, and then only asks /api/parent/chat every 5 seconds.
+     Everything typed by people is put on the page with textContent (never as HTML). The page shows no marks, risk or plan: the server does not send them. -->
+<title>Parent chat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23202c3a%22/%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+/* Same look as the rest of the website: warm off-white page, navy header, DM Serif Display headings, DM Sans text, sage accents. */
+:root{color-scheme:light;--bg:#f7f6f2;--surface:#fffefb;--ink:#202c3a;--muted:#6c7480;--line:#e8e6df;--soft:#f0eee7;--sage:#667a68;--sage-ink:#4a5f4d;--sage-soft:#e5ebe4;--sand:#d9b98c;--rose:#a5484f;--rose-soft:#f6e3e1;--nav:#202c3a;
+  --f-head:'DM Serif Display',Georgia,serif;--f-body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body)}
+h1,h2{font-family:var(--f-head);font-weight:400;margin:0}
+header{background:var(--nav);color:#fff;padding:14px max(16px,env(safe-area-inset-left,0px)) 14px max(16px,env(safe-area-inset-right,0px))}
+header .in{max-width:760px;margin:0 auto;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+header b{font:400 20px/1 var(--f-head)} header span{opacity:.75;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:30px;line-height:1.2} .sub{color:var(--muted);margin:6px 0 20px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.info div{background:var(--surface);padding:12px 16px;min-width:0} .info small{display:block;color:var(--muted);font-size:12px} .info b{font-weight:600;overflow-wrap:anywhere}
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.msgs{display:flex;flex-direction:column;gap:8px;height:min(52vh,420px);overflow-y:auto;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.m{max-width:80%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m small{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.m.me{align-self:flex-end;background:var(--sage-soft);color:var(--sage-ink)} .m.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+form{display:flex;gap:10px;align-items:flex-end}
+textarea{flex:1;min-width:0;min-height:46px;max-height:140px;resize:vertical;border:1px solid #d6d3c8;border-radius:8px;padding:9px 11px;background:var(--surface);font:inherit;color:inherit}
+button{font:inherit;cursor:pointer;background:var(--sage-ink);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600} button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.status{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--sage-soft);color:var(--sage-ink)}
+.err{padding:14px 16px;border-radius:10px;background:var(--rose-soft);color:var(--rose);margin-bottom:16px}
+.note{color:var(--muted);font-size:13px;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:480px){.m{max-width:92%}form{flex-direction:column;align-items:stretch}}
+</style></head><body>
+<header><div class="in"><b>DRIVA</b><span>Parent Portal</span></div></header>
+<main>
+  <div id="err" class="err" hidden></div>
+  <div id="app" hidden>
+    <h1>Welcome, Parent</h1>
+    <p class="sub">Your communication space with the college counsellor</p>
+    <div class="info">
+      <div><small>Student</small><b id="st"></b></div>
+      <div><small>Department</small><b id="dp"></b></div>
+      <div><small>Counsellor</small><b id="co"></b></div>
+      <div><small>Conversation</small><b><span class="status" id="stat">Active</span></b></div>
+    </div>
+    <section class="chat" aria-label="Conversation">
+      <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
+      <form id="f"><textarea id="t" maxlength="1000" rows="2" placeholder="Type your message..." aria-label="Type your message"></textarea><button id="send" type="submit">Send</button></form>
+      <p class="note" id="ro" hidden>This conversation is closed, so it can only be read.</p>
+      <p class="note">Please do not share passwords or bank details here. For an emergency, call the college directly.</p>
+    </section>
+  </div>
+  <p id="load" class="sub">Opening your conversation…</p>
+</main>
+<script>
+const $=q=>document.querySelector(q);
+let last=0, timer=null, shown=[];
+function fail(msg){ clearInterval(timer); $("#load").hidden=true; $("#app").hidden=true; const e=$("#err"); e.textContent=msg; e.hidden=false; }
+// The one function that talks to the server (/api/parent/...).
+async function api(path,body){
+  let res; try{ res=await fetch("/api/parent"+path,{method:body?"POST":"GET",credentials:"include",headers:{"Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined}); }
+  catch(e){ const x=new Error("Can't reach the server. Please check your internet and try again."); x.status=0; throw x; }
+  let j={}; try{ j=await res.json(); }catch(e){}
+  if(!res.ok){ const x=new Error(j.message||"Something went wrong. Please try again."); x.status=res.status; throw x; }
+  return j;
+}
+const when=iso=>{ const d=new Date(iso); return isNaN(d)?"":d.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); };
+// Add new messages to the list. Text goes in with textContent, so nothing typed by anyone can be run as HTML.
+function draw(ms){
+  const box=$("#msgs"), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<60||!shown.length;
+  for(const m of ms){ if(m.id<=last) continue; last=m.id;
+    const d=document.createElement("div"); d.className="m "+(m.from==="parent"?"me":"them"); d.textContent=m.text;
+    const s=document.createElement("small"); s.textContent=(m.from==="parent"?"You":$("#co").textContent)+" · "+when(m.at); d.appendChild(s); box.appendChild(d); shown.push(m.id); }
+  if(atEnd) box.scrollTop=box.scrollHeight;
+}
+function head(c){ $("#st").textContent=c.student; $("#dp").textContent=c.department; $("#co").textContent=c.counsellor;
+  $("#ro").hidden=!c.readOnly; $("#f").hidden=!!c.readOnly; $("#stat").textContent=c.readOnly?"Closed":"Active"; }
+async function poll(first){
+  try{ const j=await api("/chat?after="+last); if(first){ head(j.chat); $("#load").hidden=true; $("#app").hidden=false; } else head(j.chat); draw(j.chat.messages); }
+  catch(e){ if(e.status===401) fail("Your sign-in has ended. Please open the link in your email again, or ask the counsellor to send you a new one."); else if(first) fail(e.message); }
+}
+async function start(){
+  const m=/(?:^#|&)t=([\w-]+)/.exec(location.hash);
+  if(m){
+    try{ await api("/accept",{token:m[1]}); }
+    catch(e){ history.replaceState(null,"",location.pathname); if(e.status===410||e.status===400) return fail("This link has already been used or has expired. If you have opened it before on this device, open this page again from your bookmarks. Otherwise, please ask the counsellor to send you a new link."); return fail(e.message); }
+    history.replaceState(null,"",location.pathname);        // remove the one-time token from the address bar
+  }
+  await poll(true); if(!$("#app").hidden) timer=setInterval(()=>{ if(!document.hidden) poll(false); },5000);
+}
+$("#f").addEventListener("submit",async e=>{
+  e.preventDefault(); const t=$("#t").value.trim(); if(!t) return; const b=$("#send"); b.disabled=true;
+  try{ const j=await api("/message",{text:t}); $("#t").value=""; draw(j.chat.messages.length?j.chat.messages:[]); await poll(false); }
+  catch(err){ const x=$("#err"); x.textContent=err.message; x.hidden=false; setTimeout(()=>x.hidden=true,4000); }
+  finally{ b.disabled=false; $("#t").focus(); }
+});
+$("#t").addEventListener("keydown",e=>{ if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)) $("#f").requestSubmit(); });
+start();
+</script></body></html>

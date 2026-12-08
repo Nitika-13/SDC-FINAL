@@ -1,10 +1,13 @@
 """Small shared helpers: working-day text, and dates for the database."""
+# Small shared helpers (working days, dates, safe subject text, link check) used by many files.
 import re
 from datetime import date, datetime, timezone
 
+# Day names in order, used for working days.
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
+# Turn text like 'Mon-Fri' or 'Mon,Wed,Fri' into a list of days. Returns None if the text is invalid.
 def parse_days(txt):
     """'Mon-Fri' or 'Mon,Wed,Fri' -> ['Mon','Tue',...]; None when the text is not valid."""
     parts = [p.strip() for p in str(txt or "").split(",") if p.strip()]
@@ -23,6 +26,7 @@ def parse_days(txt):
     return [d for d in DAYS if d in got]
 
 
+# Reverse of parse_days: list of days -> short text, e.g. Mon,Tue,Wed,Fri -> 'Mon-Wed,Fri'.
 def fmt_days(days):
     """['Mon','Tue','Wed','Fri'] -> 'Mon-Wed,Fri'. A run of 3 or more days is written as a range."""
     idx = sorted({DAYS.index(d) for d in days if d in DAYS})
@@ -39,6 +43,7 @@ def fmt_days(days):
     return ",".join(out)
 
 
+# Check working hours like '10:00-16:00' (24-hour). Returns (start, end) or None if invalid or end is not after start.
 def split_hours(txt):
     m = re.match(r"^([01]?\d|2[0-3]):([0-5]\d)\s*-\s*([01]?\d|2[0-3]):([0-5]\d)$", str(txt or ""))
     if not m:
@@ -47,6 +52,7 @@ def split_hours(txt):
     return (a, b) if a < b else None
 
 
+# Current time (UTC) as the text format MySQL expects for DATETIME columns.
 def ts(v=None):
     """A datetime as the text MySQL stores for DATETIME columns (UTC)."""
     v = v or datetime.now(timezone.utc)
@@ -55,6 +61,7 @@ def ts(v=None):
     return v.strftime("%Y-%m-%d %H:%M:%S")
 
 
+# Whatever the database returns for a date-time -> a proper UTC datetime object.
 def to_dt(v):
     """Whatever the database returned for a DATETIME -> an aware UTC datetime."""
     if v is None:
@@ -64,6 +71,7 @@ def to_dt(v):
     return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
 
 
+# Date -> 'YYYY-MM-DD' text.
 def day_text(v):
     if v is None:
         return None
@@ -72,6 +80,8 @@ def day_text(v):
     return str(v)[:10]
 
 
+# SAFETY FILTER for subject names. Keeps only letters, digits and a few punctuation marks, max 40 characters each,
+# max 8 subjects. JUDGE: so free text can never smuggle names, emails or anything else into the AI prompt.
 def clean_subjects(raw, limit=8):
     """'Maths II; Data Structures' (or a list) -> ['Maths II', 'Data Structures']. Letters, digits and a few marks only, so free text cannot carry anything else."""
     parts = re.split(r"[;|\n]", ";".join(str(x) for x in raw) if isinstance(raw, list) else str(raw or ""))
@@ -83,6 +93,8 @@ def clean_subjects(raw, limit=8):
     return out[:limit]
 
 
+# Checks that a web link really opens BEFORE it is shown. Refuses local/private addresses (security: stops the server being
+# tricked into calling internal addresses). Used for links the AI suggests, so no dead or fake link is displayed.
 def link_ok(url, timeout=6):
     """True if the web address opens. Used before a link the AI suggested is shown to anyone. Private and local addresses are refused."""
     import ipaddress

@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- PAGE: the counsellor workspace. Hidden until the login check below succeeds (otherwise the counsellor is sent back to the sign-in page). -->
 <style id="authGate">html{visibility:hidden}</style>
 <script>
 /* LOGIN CHECK: asks the backend if a counsellor is signed in before showing the page. GET /api/counsellor/me -> 200 or 401. */
@@ -14,6 +15,7 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
 /* SAME LOOK AS THE ADMIN DASHBOARD: dark navy sidebar, warm off-white page, DM Serif Display headings, DM Sans text, sage and sand accents. */
+/* Colours and fonts as CSS variables. */
 :root{color-scheme:light;
   --bg:#f7f6f2; --surface:#fffefb; --ink:#202c3a; --muted:#6c7480; --line:#e8e6df; --soft:#f0eee7;
   --sage:#667a68; --sage-ink:#4a5f4d; --sage-soft:#e5ebe4; --sand:#d9b98c; --sand-soft:#f7eedf; --sand-ink:#7a5a2c;
@@ -103,7 +105,18 @@ textarea{min-height:84px;resize:vertical}
   h1{font-size:28px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Parent chat card (inside one student's page). */
+.pchat{grid-column:1/-1}
+.pmsgs{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;padding:12px;margin:12px 0;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.pm{max-width:78%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.pm small{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.pm.me{align-self:flex-end;background:var(--sage-soft);color:var(--sage-ink)} .pm.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+.pchat .row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap} .pchat .row textarea{flex:1 1 260px;min-height:44px;border:1px solid #d6d3c8;border-radius:8px;padding:8px 10px;background:var(--surface)}
+.pchat .fld input[type=email],.pchat .fld textarea{width:100%;border:1px solid #d6d3c8;border-radius:8px;padding:8px 10px;background:var(--surface)}
+.pchat label.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0 12px}
+.pchat .link{background:none;border:0;padding:0;color:var(--sage-ink);font-weight:600;text-decoration:underline;font-size:13px}
 </style></head><body>
+<!-- LAYOUT: left sidebar (navigation, filled by JavaScript) and a main area where each page is drawn. -->
 <div class="app">
   <aside>
     <div class="logo"><svg class="ic" style="width:26px;height:26px;color:#fff" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><div><b>Student Dropout Prediction</b><small>Counsellor workspace</small></div></div>
@@ -121,15 +134,22 @@ textarea{min-height:84px;resize:vertical}
      D.profile (own details), D.items = [{case, student}] only for students assigned to this counsellor.
    Saving a session (with its note) calls the backend, which returns the updated item; the same data is what the administrator sees in Tracked cases.
    Pages are chosen by the address hash:  #students   #student/CASE0001   #profile */
+// Shortcut for document.querySelector.
 const $=(q,r=document)=>r.querySelector(q);
+// Makes text safe to show in HTML (so a name or note can never run as code).
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Builds a small SVG icon.
 const I=(d)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON={users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.2 2.4 3.5 5.2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.7-4.2 3.7-6.5 7.5-6.5s6.8 2.3 7.5 6.5"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
+// D = all data this counsellor may see (profile + assigned cases).
 let D=null;
+// The current page, taken from the address hash (#students, #student/CASE0001, #profile).
 const route=()=>location.hash.slice(1)||"students";
+// Go to a page and scroll to the top.
 function go(r){ if(location.hash.slice(1)===r) render(); else location.hash=r; scrollTo(0,0); }
 addEventListener("hashchange",render);
 
+// The ONLY function that talks to the server (/api/counsellor/...). 401 means the session ended, so go back to the sign-in page.
 async function api(path,body){
   let res; try{ res=await fetch("/api/counsellor"+path,{method:body?"POST":"GET",credentials:"include",headers:{"Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined}); }
   catch(e){ throw new Error("Can't reach the server. Please try again."); }
@@ -138,26 +158,36 @@ async function api(path,body){
   if(!res.ok) throw new Error(j.message||"Something went wrong. Please try again.");
   return j;
 }
+// Small message (green, or red for errors) shown for about 3 seconds.
 let tt; function toast(t,err){ const el=$("#toast"); el.textContent=t; el.className="toast"+(err?" err":""); el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true,3200); }
+// '2026-12-08' -> '8 Dec 2026' (Indian format).
 const fmt=iso=>{ if(!iso) return ""; const d=new Date(iso+"T00:00:00"); return isNaN(d)?iso:d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); };
+// 0.42 -> '42%'.
 const pct=p=>Math.round(p*100)+"%";
 
 /* ---------- helpers on the data ---------- */
+// Find one assigned case by its id.
 const item=id=>D.items.find(x=>x.case.id===id);
+// The next upcoming session date of a case (a scheduled date, or the new date of a missed session).
 function nextDate(c){ const ds=c.sessions.filter(s=>(s.status==="scheduled"&&s.date)||(s.status==="missed"&&s.next)).map(s=>s.status==="missed"?s.next:s.date).sort(); return ds[0]||null; }
+// Coloured label for a session: scheduled, held or missed.
 function sessChip(s){
   if(s.status==="held") return `<span class="chip c-sage">Held · ${esc(fmt(s.date))}</span>`;
   if(s.status==="missed") return `<span class="chip c-rose">Missed · again on ${esc(fmt(s.next))}</span>`;
   return s.date?`<span class="chip c-blue">Scheduled · ${esc(fmt(s.date))}</span>`:`<span class="chip c-none">Not scheduled yet</span>`;
 }
+// Label for a case's status (In progress / Completed).
 function caseChip(k){ return k.status==="completed"?'<span class="chip c-sage">Completed</span>':k.status==="in_progress"?'<span class="chip c-amber">In progress</span>':''; }
+// The dropout-risk bar. Shows 'Not evaluated' if there is no prediction; the bar colour depends on the model's flag.
 function riskCell(s){ if(!s.predicted) return '<span class="muted">Not evaluated</span>'; const p=s.pred.p; return `<span class="risk">${pct(p)}<i><u style="width:${p*100}%;background:var(--${s.pred.flag?"sand":"sage"})"></u></i></span>`; }
 
 /* ---------- nav ---------- */
+// Draw the sidebar and highlight the current page.
 function nav(r){ const cur=r.startsWith("student/")?"students":r;
   $("#nav").innerHTML=[["students",ICON.users,"My students"],["profile",ICON.user,"My profile"]].map(([k,i,l])=>`<button data-go="${k}" ${k===cur?'aria-current="page"':""}>${I(i)}${l}</button>`).join(""); }
 
 /* ---------- page: my students ---------- */
+// PAGE 1: the students assigned to this counsellor, with risk and next session.
 function pageStudents(){
   const its=D.items, open=its.filter(x=>x.case.status!=="completed");
   const done=its.reduce((n,x)=>n+x.case.sessions.filter(s=>s.status==="held").length,0);
@@ -177,6 +207,7 @@ function pageStudents(){
 
 /* ---------- page: one student ---------- */
 /* ONE Session box: the date, then the note written for that date. It always works on the next session that is not done yet (3 in total). */
+// The box to record a follow-up session for a case: date and a note about what happened.
 function sessionBox(c){
   const done=c.sessions.filter(z=>z.status==="held"), cur=c.sessions.find(z=>z.status!=="held"), ro=c.status==="completed";
   const hist=done.length?`<ul class="hist">${done.map(z=>`<li><b>Session ${z.no}</b> <small>${esc(fmt(z.date))}</small><br><span class="muted">${esc(z.summary)}</span></li>`).join("")}</ul>`:"";
@@ -188,6 +219,7 @@ function sessionBox(c){
       <button class="btn sage" type="submit">Submit</button>
     </form>${hist}</div>`;
 }
+// PAGE 2: one student: background, prediction reasons, case timeline, notes and the three sessions. No phone number or parents' details are shown (the server removes them).
 function pageStudent(id){
   const x=item(id); if(!x) return `<div class="empty">That case was not found. <button class="btn quiet sm" data-go="students">Back to my students</button></div>`;
   const s=x.student,c=x.case;
@@ -203,6 +235,7 @@ function pageStudent(id){
         <dt>Previous marks</dt><dd>${s.prevQ==null?"—":esc(s.prevQ)+"%"}</dd>
         ${failed.length?`<dt>Subjects failed</dt><dd><ul class="bul">${failed.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></dd>`:""}</dl></div>
       ${sessionBox(c)}
+      <div class="card pchat" id="pchat" data-case="${esc(c.id)}" data-ro="${c.status==='completed'?1:0}"><h2>Parent chat</h2><p class="muted" style="margin-top:10px">Loading…</p></div>
       <div class="card"><h2>Risk</h2><p style="margin:14px 0 8px">${riskCell(s)} ${s.predicted&&s.pred.flag?'<span class="chip c-sand">Flagged for review</span>':""}</p>
         ${s.predicted&&s.pred.factors&&s.pred.factors.length?`<p class="muted small" style="margin-bottom:6px">Main reasons the model gave:</p><ul class="bul">${s.pred.factors.map(f=>`<li>${esc(f.factor)} <span class="muted">(${esc(f.effect)})</span></li>`).join("")}</ul>`:""}</div>
       <div class="card"><h2>Semester results</h2>${sems.length?`<table style="margin-top:10px"><tr><th>Semester</th><th>Registered</th><th>Passed</th><th>SGPA</th></tr>${sems.map(m=>`<tr><td>${esc(m.semester)}</td><td class="num">${esc(m.registered)}</td><td class="num">${esc(m.passed)}</td><td class="num">${esc(m.sgpa)}</td></tr>`).join("")}</table>`:'<p class="muted small" style="margin-top:10px">No semester results.</p>'}</div>
@@ -212,6 +245,7 @@ function pageStudent(id){
 /* ---------- page: my profile ---------- */
 /* One box, personal details only. The counsellor cannot edit it here. For the demo counsellors, gender, phone, designation, qualification,
    office and languages are MADE-UP values (flagged is_demo in the database) and the box says so. */
+// PAGE 3: the counsellor's own profile.
 function pageProfile(){
   const p=D.profile, g=p.gender?p.gender[0].toUpperCase()+p.gender.slice(1):"—";
   const f=[["Name",p.name],["Counsellor ID",p.id],["Email",p.email],["Phone",p.phone||"—"],["Gender",g],["Department",(p.deptName||p.dept)+" ("+p.dept+")"],
@@ -222,6 +256,7 @@ function pageProfile(){
 }
 
 /* ---------- render ---------- */
+// Draw the right page for the current hash.
 function render(){
   if(!D) return;
   const r=route(); nav(r);
@@ -230,15 +265,87 @@ function render(){
   if(r==="profile") v.innerHTML=pageProfile();
   else if(r.startsWith("student/")) v.innerHTML=pageStudent(r.slice(8));
   else v.innerHTML=pageStudents();
+  pcMount();                                 // starts or stops the parent chat card for the student page on screen
 }
+// Fetch /api/counsellor/home (profile + all assigned cases) and draw.
 async function load(){ D=await api("/home"); render(); }
 
+/* ---------- parent chat (inside one student's page) ---------- */
+/* The counsellor starts a private chat with the student's parent. The first click sends an invitation email with a one-time link; the counsellor can
+   open this card at any time to read and answer. The card asks the server every 5 seconds while it is on screen. Messages are drawn with esc() (plain text). */
+let PC={timer:null,case:null,state:null,last:null};
+// Stop asking the server (the counsellor left the student page).
+function pcStop(){ clearInterval(PC.timer); PC={timer:null,case:null,state:null,last:null}; }
+// Called after every render: start the card for the student on screen, or stop when another page is shown.
+function pcMount(){
+  const el=$("#pchat"); if(!el){ pcStop(); return; }
+  if(PC.case===el.dataset.case&&PC.timer) return;
+  pcStop(); PC.case=el.dataset.case;
+  pcLoad(); PC.timer=setInterval(()=>{ if(!document.hidden) pcLoad(true); },5000);
+}
+// Ask the server for this case's chat and draw it. 'quiet' = a background refresh (no error pop-ups).
+async function pcLoad(quiet){
+  const id=PC.case; try{ const j=await api(`/cases/${encodeURIComponent(id)}/parent-chat`); if(id===PC.case) pcDraw(j.chat); }
+  catch(e){ if(!quiet) toast(e.message,1); }
+}
+const pcWhen=iso=>{ const d=new Date(iso); return isNaN(d)?"":d.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); };
+const pcBubbles=ms=>ms.length?ms.map(m=>`<div class="pm ${m.from==="counsellor"?"me":"them"}">${esc(m.text)}<small>${m.from==="counsellor"?"You":"Parent"} · ${esc(pcWhen(m.at))}</small></div>`).join(""):'<p class="muted small">No messages yet.</p>';
+// Draw the card. The form is built only when the state changes, so a message being typed is never wiped by the 5-second refresh.
+function pcDraw(ch){
+  const el=$("#pchat"); if(!el) return; const ro=el.dataset.ro==="1"||ch.readOnly;
+  if(ch.state==="none"){
+    if(PC.state==="none") return; PC.state="none";
+    el.innerHTML=`<h2>Parent chat</h2><p class="muted" style="margin:10px 0 14px">${ro?"This case is completed, so a parent chat cannot be started.":"Invite the student's parent or guardian to a private chat with you. They receive an email with a link that works once."}</p>
+      ${ro?"":`<form id="pcStart"><label class="fld"><span>Parent's email</span><input type="email" name="parent_email" required maxlength="254" placeholder="parent@example.com"></label>
+      <label class="fld"><span>Your first message</span><textarea name="message" required maxlength="1000" rows="3" placeholder="Introduce yourself and say why you would like to talk. Please do not include marks or risk scores."></textarea></label>
+      <label class="ck"><input type="checkbox" name="consent"> <span>The student has agreed that the college may contact their parent or guardian.</span></label>
+      <button class="btn sage" type="submit">Send invitation</button></form>`}`;
+    return;
+  }
+  const key=ch.state+(ro?"-ro":"");
+  if(PC.state!==key){
+    PC.state=key; PC.last=null;
+    el.innerHTML=`<div class="sech" style="margin-bottom:4px"><h2>Parent chat</h2><span class="chip ${ch.state==="active"?"c-sage":"c-amber"}" id="pcChip"></span></div>
+      <p class="muted small" id="pcSub"></p><div class="pmsgs" id="pcMsgs"></div>
+      ${ro?'<p class="muted small">This case is completed, so the chat can only be read.</p>':`<form id="pcSend" class="row"><textarea name="text" required maxlength="1000" rows="2" placeholder="Write a message"></textarea><button class="btn sage" type="submit">Send</button></form>
+      <p class="small" style="margin-top:10px"><button class="link" type="button" id="pcResend">Send the parent a new link</button></p><p class="small" id="pcLink" style="margin-top:6px;overflow-wrap:anywhere"></p>`}`;
+  }
+  $("#pcChip").textContent=ch.state==="active"?"Parent joined":"Invitation sent";
+  $("#pcSub").textContent=ch.state==="active"?`Chatting with ${ch.parent}`:`Invitation sent to ${ch.parent}. The parent has not opened it yet; your messages will be waiting for them (up to ${ch.beforeAcceptLimit} before they join).`;
+  const sig=ch.messages.length+":"+(ch.messages.length?ch.messages[ch.messages.length-1].id:0);
+  if(sig!==PC.last){ const box=$("#pcMsgs"), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40||PC.last===null; box.innerHTML=pcBubbles(ch.messages); if(atEnd) box.scrollTop=box.scrollHeight; PC.last=sig; }
+}
+// Show the link on screen only when the server could not email it (email not set up), so the team can still try the page.
+function pcShowLink(j){ const e=$("#pcLink"); if(e&&j.inviteLink) e.textContent="Email is not set up, so copy this link for the parent: "+j.inviteLink; }
+document.addEventListener("submit",async e=>{
+  const f=e.target; if(f.id!=="pcStart"&&f.id!=="pcSend") return;
+  e.preventDefault(); const btn=f.querySelector("button[type=submit]"); btn.disabled=true; const base=`/cases/${encodeURIComponent(PC.case)}/parent-chat`;
+  try{
+    if(f.id==="pcStart"){
+      if(!f.consent.checked){ toast("Please confirm that the student has agreed.",1); return; }
+      const j=await api(base+"/start",{parent_email:f.parent_email.value.trim(),message:f.message.value.trim(),consent:true});
+      PC.state=null; pcDraw(j.chat); pcShowLink(j); toast(j.emailed?"Invitation sent.":"Chat created. Email is not set up.");
+    } else {
+      const text=f.text.value.trim(); if(!text){ return; }
+      const j=await api(base+"/message",{text}); f.text.value=""; pcDraw(j.chat);
+    }
+  }catch(err){ toast(err.message,1); }
+  finally{ if(document.contains(btn)) btn.disabled=false; }
+});
+document.addEventListener("click",async e=>{
+  if(!e.target.closest("#pcResend")) return;
+  try{ const j=await api(`/cases/${encodeURIComponent(PC.case)}/parent-chat/resend`,{}); pcDraw(j.chat); pcShowLink(j); toast(j.emailed?"A new link was sent. The old link and the parent's sign-in no longer work.":"New link made. Email is not set up."); }
+  catch(err){ toast(err.message,1); }
+});
+
+// EVENTS.
 /* ---------- clicks and forms ---------- */
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
   if(e.target.closest('[data-act="reload"]')) load().then(()=>toast("Up to date.")).catch(x=>toast(x.message,1));
 });
 $("#logout").addEventListener("click",async()=>{ try{ await api("/logout",{}); }catch(e){} location.replace("../index.html"); });
+// Saving a session note: needs a date and at least 3 characters; the server saves it and returns the updated case, which is also what the admin sees in Tracked cases.
 document.addEventListener("submit",async e=>{
   e.preventDefault(); const f=e.target, btn=f.querySelector("button[type=submit]");
   const keep=location.hash; if(btn) btn.disabled=true;
@@ -253,7 +360,9 @@ document.addEventListener("submit",async e=>{
   }catch(err){ toast(err.message,1); }
   finally{ if(btn&&document.contains(btn)) btn.disabled=false; }
 });
+// Replace one case in memory with the updated copy from the server and redraw.
 function upd(it){ const i=D.items.findIndex(x=>x.case.id===it.case.id); if(i>=0) D.items[i]=it; else D.items.push(it); render(); }
+// When the tab is shown again, reload the data (unless the counsellor is typing).
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&D&&!document.activeElement.matches("textarea,input")) load().catch(()=>{}); });
 load().catch(e=>{ $("#view").innerHTML='<div class="empty">Your students did not load. Refresh the page.</div>'; });
 </script></body></html>

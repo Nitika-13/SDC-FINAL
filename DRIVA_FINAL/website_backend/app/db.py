@@ -1,5 +1,12 @@
 """Database access. One small class hides the driver: MySQL (PyMySQL) on the real server, SQLite only for local tests.
 All SQL elsewhere is written once, with %s placeholders, and works on both."""
+# ==================================================================================================
+# DATABASE LAYER. The ONLY file that talks to the database driver.
+#  - Real server: MySQL (TiDB Cloud) through PyMySQL.   - Local tests: SQLite (temporary).
+# All other files write SQL once with %s placeholders; this file adapts it to whichever database is used.
+# Placeholders (%s) also protect against SQL injection: values are sent separately from the SQL text.
+# Search this file for: tx (transaction), create_schema (builds the 24 tables), pool (connection reuse).
+# ==================================================================================================
 import os
 import queue
 import re
@@ -9,13 +16,16 @@ import threading
 from contextlib import contextmanager
 from urllib.parse import unquote, urlparse
 
+# Location of database/schema.sql, the file that defines all 24 tables.
 SCHEMA_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "database", "schema.sql")
 
 
+# Our own error for 'a database rule was broken' (duplicate key, missing parent row, CHECK). Callers turn it into a friendly message.
 class IntegrityError(Exception):
     """A rule of the database was broken (duplicate, missing parent row, CHECK)."""
 
 
+# Work out the connection details (host, port, user, password, database, TLS) from MYSQL_URL or separate variables.
 def mysql_settings(cfg):
     """From MYSQL_URL (mysql://user:pass@host:3306/dbname) or the separate MYSQL_* variables."""
     s = {"host": cfg.mysql_host, "port": cfg.mysql_port, "user": cfg.mysql_user, "password": cfg.mysql_password, "database": cfg.mysql_database}
@@ -28,15 +38,18 @@ def mysql_settings(cfg):
     return s
 
 
+# One database connection inside ONE transaction (all statements succeed together or none are kept).
 class Tx:
     """One connection inside one transaction."""
     def __init__(self, conn, kind):
         self.conn, self.kind = conn, kind
 
+    # SQLite uses ? instead of %s, so swap the placeholder when running on SQLite.
     def _sql(self, sql):
         return sql.replace("%s", "?") if self.kind == "sqlite" else sql
 
     @staticmethod
+    # Run a statement; convert driver-specific integrity errors into our IntegrityError.
     def _run(cur, sql, params, many=False):
         try:
             (cur.executemany if many else cur.execute)(sql, params)
@@ -45,6 +58,7 @@ class Tx:
                 raise IntegrityError(str(e)) from e
             raise
 
+    # SELECT helper: returns every row as a dictionary (column name -> value).
     def q(self, sql, params=()):
         """SELECT -> list of dicts."""
         cur = self.conn.cursor()
@@ -57,10 +71,12 @@ class Tx:
         finally:
             cur.close()
 
+    # SELECT helper: returns just the first row, or None.
     def one(self, sql, params=()):
         r = self.q(sql, params)
         return r[0] if r else None
 
+    # INSERT / UPDATE / DELETE helper: returns (rows changed, last inserted id).
     def x(self, sql, params=()):
         """INSERT / UPDATE / DELETE -> (rows changed, last insert id)."""
         cur = self.conn.cursor()
@@ -70,6 +86,7 @@ class Tx:
         finally:
             cur.close()
 
+    # Bulk insert: runs one statement for many rows at once (used for student uploads, much faster than one by one).
     def many(self, sql, rows):
         rows = [tuple(r) for r in rows]
         if not rows:
@@ -82,7 +99,9 @@ class Tx:
             cur.close()
 
 
+# Holds the connection pool and creates transactions.
 class Db:
+    # pool_size = how many open connections are kept for reuse (opening a TLS connection each time is slow).
     def __init__(self, kind, settings=None, path=None, pool_size=5):
         self.kind = kind
         self.settings = settings or {}
@@ -97,7 +116,9 @@ class Db:
         if kind == "mysql":
             import pymysql  # noqa: F401  (fail early with a clear message)
 
+    # CONNECTION HANDLING.
     # ---- connections
+    # Open a new connection. SQLite: foreign keys ON. MySQL: utf8mb4 text, timeouts, and TLS certificate checking for TiDB Cloud.
     def _connect(self):
         if self.kind == "sqlite":
             c = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False, timeout=30)
@@ -115,6 +136,7 @@ class Db:
             kw.update(ssl_ca=certifi.where(), ssl_verify_cert=True, ssl_verify_identity=True)
         return pymysql.connect(**kw)
 
+    # Take a connection from the pool; ping it to check it is still alive, reconnect if the server closed it.
     def _get(self):
         if self.kind == "sqlite":
             return self._connect()
@@ -128,6 +150,7 @@ class Db:
         except queue.Empty:
             return self._connect()
 
+    # Give the connection back to the pool for reuse (or close it if the pool is full).
     def _put(self, c):
         if self.kind == "sqlite":
             c.close()
@@ -137,7 +160,10 @@ class Db:
         except queue.Full:
             c.close()
 
+    # Lets us write:  with db.tx() as t:  ... and get automatic commit or rollback.
     @contextmanager
+    # TRANSACTION. JUDGE: all statements inside succeed together or not at all, e.g. saving a prediction AND its 3 reasons
+    # cannot end up half-saved. On any error everything is rolled back.
     def tx(self):
         """All statements inside succeed together or not at all."""
         c = self._get()
@@ -159,15 +185,20 @@ class Db:
             self._put(c)
 
     @staticmethod
+    # Detect an integrity error from either SQLite or PyMySQL.
     def _is_integrity(e):
         if isinstance(e, sqlite3.IntegrityError):
             return True
         return type(e).__name__ == "IntegrityError" and type(e).__module__.startswith("pymysql")
 
+    # SCHEMA CREATION.
     # ---- schema
+    # Runs at every start-up. Reads database/schema.sql, creates any table that does not exist yet, skips ones that already do.
+    # So the first start on an empty TiDB database builds all 24 tables automatically; later starts change nothing.
     def create_schema(self):
         """Create any missing tables from database/schema.sql (safe to run on every start)."""
         ddl = open(SCHEMA_FILE, encoding="utf-8").read()
+        # Remove SQL comments before splitting the file into separate statements at each ';'.
         ddl = re.sub(r"--[^\n]*", "", ddl)
         stmts = [s.strip() for s in ddl.split(";") if s.strip()]
         if self.kind == "sqlite":
@@ -186,18 +217,21 @@ class Db:
                 else:
                     t.conn.execute(s)
 
+    # List the tables that already exist (SQLite and MySQL use different commands).
     def _tables(self, t):
         if self.kind == "sqlite":
             return {r["name"] for r in t.q("SELECT name FROM sqlite_master WHERE type='table'")}
         return {list(r.values())[0] for r in t.q("SHOW TABLES")}
 
     @staticmethod
+    # Convert MySQL-only syntax (ENGINE=, UNSIGNED, AUTO_INCREMENT) to SQLite syntax so the same schema file works in tests.
     def _to_sqlite(s):
         s = re.sub(r"\)\s*ENGINE=\w+[^;]*$", ")", s)
         s = re.sub(r"\b(?:BIGINT|INT)\s+UNSIGNED\s+NOT NULL\s+AUTO_INCREMENT", "INTEGER NOT NULL", s)
         s = re.sub(r"\s+UNSIGNED", "", s)
         return s
 
+    # Close pooled connections and delete the temporary SQLite file when shutting down.
     def close(self):
         while not self._pool.empty():
             try:

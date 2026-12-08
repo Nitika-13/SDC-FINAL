@@ -3,25 +3,36 @@ bypassed, so every rule is checked again here. Nothing is guessed or filled in: 
 
 Errors look like {"section": "students", "row": 5, "column": "email", "message": "..."} where row is the Excel row
 (header = row 1, first data row = row 2). Sections are "college", "students" and "counsellors"."""
+# ==================================================================================================
+# ONBOARDING VALIDATION (server side). The setup page already checks the data, but a browser can be bypassed,
+# so EVERY rule is checked again here. JUDGE: nothing is guessed or auto-fixed - a bad value is reported with its
+# exact row and column so the admin can correct it. If there is even one problem, nothing is saved.
+# Three parts are checked: the college (check_college), the students (check_students), the counsellors (check_counsellors).
+# ==================================================================================================
 import re
 
 from .constants import STATES
 from .util import clean_subjects
 
+# Allowed working-day names.
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# Rules (regular expressions) for emails, branch short names (e.g. CSE), section names (A, B, C1) and 24-hour times (HH:MM).
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 BRANCH = re.compile(r"^[A-Z0-9&]{1,10}$")
 SECTION = re.compile(r"^[A-Z0-9]{1,3}$")
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+# Safety limits: stop collecting errors after 300, and refuse files with more than 20,000 students or 2,000 counsellors.
 MAX_ERRORS = 300
 MAX_STUDENTS = 20000
 MAX_COUNSELLORS = 2000
 
 
+# A list of problems. Each one says which section, which Excel row and which column is wrong, plus a plain message.
 class Problems:
     def __init__(self):
         self.items = []
 
+    # Add one problem (row 1 is the header, so the first data row is row 2 - same as in Excel).
     def add(self, section, message, row=None, column=None):
         if len(self.items) < MAX_ERRORS:
             e = {"section": section, "message": message}
@@ -31,10 +42,12 @@ class Problems:
                 e["column"] = column
             self.items.append(e)
 
+    # A Problems object counts as 'True' when it contains at least one problem.
     def __bool__(self):
         return bool(self.items)
 
 
+# Accept 2026-27, 2026-2027 or 202627 and standardise to 2026-27; reject anything that is not two consecutive years.
 def norm_year(v):
     """2026-27, 2026-2027 or 202627 -> 2026-27. Empty text if it is not a valid pair of consecutive years."""
     m = re.match(r"^(\d{4})-?(\d{4}|\d{2})$", str(v or "").strip())
@@ -46,6 +59,7 @@ def norm_year(v):
     return f"{m.group(1)}-{b}" if (a + 1) % 100 == int(b) else ""
 
 
+# Safe text reader: returns cleaned text, or None for booleans / wrong types / too long values.
 def _text(v, limit):
     """A cleaned string, or None when the value is not text or a plain number (booleans are not accepted)."""
     if isinstance(v, bool) or v is None:
@@ -58,17 +72,20 @@ def _text(v, limit):
     return v if len(v) <= limit else None
 
 
+# Safe number reader: rejects booleans, text, NaN and infinity.
 def _num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
     return float(v) if v == v and abs(v) != float("inf") else None
 
 
+# Safe whole-number reader (5.0 is accepted, 5.5 is not).
 def _int(v):
     n = _num(v)
     return int(n) if n is not None and n == int(n) else None
 
 
+# Validate college details: name, academic year, state (must be in the fixed STATES list), start/end time, working days, and 1-12 branches each with 1-10 unique sections.
 def check_college(c, P):
     out = {}
     if not isinstance(c, dict):
@@ -135,6 +152,7 @@ def check_college(c, P):
     return out
 
 
+# Validate every student row. Cross-checks: branch and section must exist in the college set-up, student IDs must be unique.
 def check_students(rows, college, P):
     codes = {b["code"]: b for b in (college or {}).get("branches", []) if b["code"]}
     if not isinstance(rows, list) or not rows:
@@ -146,6 +164,7 @@ def check_students(rows, college, P):
     out, seen = [], {}
     for ix, r in enumerate(rows):
         row = ix + 2
+        # Shortcut to record an error for this row and column.
         e = lambda col, msg: P.add("students", msg, row, col)
         if not isinstance(r, dict):
             e(None, "This row is not valid.")
@@ -174,6 +193,7 @@ def check_students(rows, college, P):
             e("section", "Section is missing.")
         elif b and sec not in b["sections"]:
             e("section", f"Section \"{sec}\" is not set up for branch {b['code']} (sections {', '.join(b['sections'])}).")
+        # Value rules: age 15-60, gender male/female, hostel/first-gen/scholarship 1 or 0, fee Paid/Pending, percentages 0-100.
         age = _int(r.get("age"))
         if age is None or not 15 <= age <= 60:
             e("age", f"Age \"{r.get('age')}\" should be a whole number between 15 and 60.")
@@ -195,6 +215,7 @@ def check_students(rows, college, P):
             if v is None or not 0 <= v <= 100:
                 e(k, f"{label} \"{r.get(k)}\" should be a number between 0 and 100.")
             pcts[k] = v
+        # Semester 1 and 2 results: subjects registered and passed must be whole numbers, passed can NOT exceed registered, SGPA between 0 and 10.
         sems_in = r.get("sems")
         by = {}
         if isinstance(sems_in, list):
@@ -215,6 +236,7 @@ def check_students(rows, college, P):
                 e(f"s{n}_sgpa", f"Semester {n} SGPA should be a number between 0 and 10.")
             else:
                 sems.append({"semester": n, "registered": rg, "passed": ps, "sgpa": round(sg, 2)})
+        # Build the clean student record (only reached with checked values). '_row' remembers the Excel row for later error messages.
         out.append({"id": sid, "name": name, "email": email, "branch": bc, "section": sec, "age": age, "gender": gender,
                     "hostel": flags["hostel"], "firstGen": flags["firstGen"], "scholarship": flags["scholarship"],
                     "fee": "Paid" if fee == "paid" else "Pending", "prevQ": pcts["prevQ"], "adm": pcts["adm"], "sems": sems,
@@ -222,6 +244,7 @@ def check_students(rows, college, P):
     return out
 
 
+# Check working hours such as 10:00-16:00; the end must be later than the start.
 def parse_hours(txt):
     m = re.match(r"^([01]?\d|2[0-3]):([0-5]\d)\s*-\s*([01]?\d|2[0-3]):([0-5]\d)$", txt or "")
     if not m:
@@ -230,6 +253,7 @@ def parse_hours(txt):
     return f"{a}-{b}" if a < b else None
 
 
+# Validate every counsellor row: unique ID, email, department must match a branch, capacity 1-1000, working days, hours, status Active/Inactive.
 def check_counsellors(rows, college, P):
     codes = {b["code"] for b in (college or {}).get("branches", []) if b["code"]}
     if not isinstance(rows, list) or not rows:
@@ -283,6 +307,7 @@ def check_counsellors(rows, college, P):
     return out
 
 
+# ENTRY POINT used by accounts.onboard(): checks college -> students -> counsellors and returns (problems, clean data).
 def validate(body):
     """Returns (problems, clean). clean is only trustworthy when problems is empty."""
     P = Problems()

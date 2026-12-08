@@ -267,6 +267,11 @@ input[type=text],input[type=date],input[type=time],input[type=number]{border:1px
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/></symbol>
 </defs></svg>
 
+<!-- LAYOUT OF THE ADMIN DASHBOARD: -->
+<!--  <aside>  = dark left sidebar with the 3 pages (College Dashboard, Counsellors, Intervention Centre) - filled by nav() -->
+<!--  .top     = bar with back/forward arrows, the college name and Sign out -->
+<!--  <main id="view"> = where every page is drawn by render() -->
+<!--  #toast / #modal / #tip = small message, pop-up window and hover tooltip -->
 <div class="app">
   <aside>
     <div class="logo"><svg class="cap" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><div><b>Student Dropout Prediction</b></div></div>
@@ -295,7 +300,9 @@ input[type=text],input[type=date],input[type=time],input[type=number]{border:1px
      Sign out      -> case "logout"        -> POST /api/auth/logout
    - Clicks are handled in one place: the big switch(a) under "events", where each case matches a data-act="..." button. */
 /* ================= constants ================= */
+// Colours used for the round student/branch avatars.
 const TONES=["#243447","#4f6451","#8a6a3e","#3f6482","#6d4a59","#5f5740","#4a5672","#85533f"];
+// Description of the required columns of a student file (key, label, accepted header spellings) - the same list the server uses (upload.py).
 const REQ=[["student_id","Student ID",["studentid","id","rollno","rollnumber","regno","registrationnumber","admissionnumber"]],["name","Student name",["name","studentname","fullname"]],
  ["branch","Branch",["branch","department","dept","course","stream"]],["section","Section",["section","sec","class","division"]],
  ["s1_registered","Semester 1: subjects registered",["semester1registered","sem1registered","s1registered","sem1enrolled","semester1enrolled","1stsemregistered","curricularunits1stsemenrolled"]],
@@ -304,56 +311,79 @@ const REQ=[["student_id","Student ID",["studentid","id","rollno","rollnumber","r
  ["s2_registered","Semester 2: subjects registered",["semester2registered","sem2registered","s2registered","sem2enrolled","semester2enrolled","2ndsemregistered","curricularunits2ndsemenrolled"]],
  ["s2_passed","Semester 2: subjects passed",["semester2passed","sem2passed","s2passed","sem2approved","semester2approved","curricularunits2ndsemapproved"]],
  ["s2_sgpa","Semester 2: SGPA",["semester2sgpa","sem2sgpa","s2sgpa","sem2grade","semester2grade","curricularunits2ndsemgrade"]]];
+// Optional student-file columns.
 const OPT=[["email","Email",["email","emailid","mail"]],["gender","Gender",["gender","sex"]],["age","Age at enrolment",["age","ageatenrollment","ageatenrolment"]],
  ["prevQ","Previous qualification %",["previousqualificationpercent","previousqualification","tenthpercent","intermediatepercent"]],["adm","Admission marks %",["admissionpercent","admissiongrade","admissionmarks","eamcet"]],["fee","Fee status",["feestatus","fee","feesdue","tuitionfeesuptodate"]]];
+// Focus areas a counsellor can tick for a study plan.
 const FOCUS=["Revision","Practice problems","Concept clarity","Time management","Exam preparation"];
+// The kinds of support the admin can choose in the Intervention Centre (academic plan, timetable, habits, scholarship, combined...).
 const TYPES=[
  {id:"acad",t:"Academic Improvement Plan"},
  {id:"time",t:"General Study Timetable"},
  {id:"schol",t:"Scholarship and Financial Assistance"},
  {id:"none",t:"Resolved through counselling (no email needed)"}];
+// National scholarship schemes shown as information cards.
 const NAT=[
  {n:"National Scholarship Portal (NSP)",link:"https://scholarships.gov.in",info:"Central and some state scholarships, applied for online each year."},
  {n:"PM-Vidyalaxmi",link:"https://pmvidyalaxmi.co.in",info:"Education loan support for students in listed institutions."}];
+// State-wise scholarship information shown as cards.
 const REGIONS={
  "Telangana":[{n:"Telangana ePASS",link:"https://telanganaepass.cgg.gov.in",info:"Telangana government portal for scholarships and fee reimbursement."}],
  "Andhra Pradesh":[{n:"Jnanabhumi (Andhra Pradesh)",link:"https://jnanabhumi.ap.gov.in",info:"Andhra Pradesh government scholarship portal."}],
  "Karnataka":[{n:"State Scholarship Portal (Karnataka)",link:"https://ssp.postmatric.karnataka.gov.in/CA/",info:"Karnataka government post-matric scholarship portal."}],
  "Uttar Pradesh":[{n:"Scholarship portal (Uttar Pradesh)",link:"https://scholarship.up.gov.in",info:"Uttar Pradesh government scholarship portal."}],
  "West Bengal":[{n:"Swami Vivekananda Merit-cum-Means Scholarship",link:"https://svmcm.wb.gov.in",info:"West Bengal government merit-cum-means scholarship."}]};
+// Schemes for a state = that state's schemes + the national ones.
 const schemesFor=r=>[...(REGIONS[r]||[]),...NAT];
+// Standard 'documents you usually need' text for scholarship applications.
 function scholDocs(){return"What you usually need to apply:\n- Aadhaar card\n- Previous year marksheet or admission proof\n- Income certificate\n- Caste certificate, if the scheme asks for it\n- Bank account details (account linked to Aadhaar)\n- Fee receipt or bonafide certificate from the college\nThe exact list depends on the scheme and the state. Please check each official website before applying."}
+// Builds the scholarship paragraph for a plan.
 function scholText(region,intro){return(intro?intro+"\n\n":"")+"What you usually need to apply:\n- Aadhaar card\n- Previous year marksheet or admission proof\n- Income certificate\n- Caste certificate, if the scheme asks for it\n- Bank account details (account linked to Aadhaar)\n- Fee receipt or bonafide certificate from the college\nThe exact list depends on the scheme and the state. Please check each official website before applying.\n\nWhere to apply"+(REGIONS[region]?" ("+region+" and national)":" (national schemes)")+":\n"+schemesFor(region).map(x=>"- "+x.n+": "+x.link+"\n  "+x.info).join("\n")}
+// Name pool for demo counsellors.
 const SNAMES=["Dr. Anjali Verma","Prof. Rohit Kulkarni","Ms. Sneha Pillai","Mr. Deepak Reddy","Dr. Meera Iyer","Prof. Ravi Kumar","Ms. Kavya Rao","Mr. Anil Naidu","Dr. Lakshmi Pillai","Prof. Suresh Goud","Mrs. Divya Nair","Mr. Vikram Joshi","Dr. Harini Bhat","Prof. Kiran Reddy","Ms. Swathi Das","Mr. Naveen Patel","Dr. Pooja Menon","Prof. Arjun Sharma","Ms. Tanvi Desai","Mr. Rohan Gupta"];
 /* ================= state ================= */
+// THE DATA: S = students, C = counsellors, K = cases, SETUP = college settings. Loaded once from the server at the bottom of this script.
 let S=[],C=[],K=[],TODAY="2026-11-25",SETUP=null,DEMO=null,PREDS={};
+// UI state: which tab, filters, selected student, the support-plan wizard (wiz), open pop-up (modal), etc.
 const st={dtab:"risk",scope:{branch:null,status:"all"},section:"all",sem:1,q:"",limit:15,pid:null,predicting:null,
  fresh:{ask:false,form:null,saved:false},up:null,upStage:0,upDone:null,
  f:{fee:"all",cs:"all"},wiz:{},modal:null};
 resetWiz();
+// Shortcuts: $ = querySelector, esc = make text safe for HTML (stops typed text running as code), ic = icon, pct = percentage, byId = find a student, tone = avatar colour.
 const $=s=>document.querySelector(s), esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const pct=(x,d=1)=>(x*100).toFixed(d)+"%", byId=id=>S.find(s=>s.id===id), tone=i=>TONES[i%TONES.length];
 const brIdx=c=>SETUP.branches.findIndex(b=>b.code===c), brOf=c=>SETUP.branches.find(b=>b.code===c);
+// Small message that appears for about 3 seconds.
 function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
 document.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]"),b=$("#tip");if(!t){b.hidden=true;return}b.textContent=t.dataset.tip;b.hidden=false;const r=t.getBoundingClientRect();b.style.left=Math.min(innerWidth-270,Math.max(8,r.left+r.width/2-130))+"px";b.style.top=(r.top-b.offsetHeight-8>0?r.top-b.offsetHeight-8:r.bottom+8)+"px"});
 document.addEventListener("focusin",e=>{if(e.target.closest("[data-tip]"))document.dispatchEvent(new MouseEvent("mouseover",{bubbles:true}))});
 /* ================= derived ================= */
+// A student is FLAGGED when the model flagged them (dropout probability >= the checkpoint threshold).
 const flagged=s=>s.predicted&&s.pred.flag;
+// casesOf = all cases of a student; activeCase = their open (not completed) case.
 const casesOf=id=>K.filter(k=>k.sid===id), activeCase=id=>casesOf(id).find(k=>k.status!=="completed");
+// Coloured label for the predicted outcome (Dropout / Enrolled / Graduate).
 const outChip=o=>`<span class="chip c-${o==="Dropout"?"rose":o==="Graduate"?"sage":"blue"}">${o}</span>`;
+// Risk bar for a student: dropout probability, or 'Not evaluated'.
 function riskCell(s){if(!s.predicted)return'<span class="muted">Not evaluated</span>';const p=s.pred.p;return`<span class="risk">${pct(p)}<i><u style="width:${p*100}%;background:var(--${s.pred.flag?"sand":"sage"})"></u></i></span>`}
 /* ================= routing ================= */
+// Current page from the address hash.
 const route=()=>location.hash.slice(1)||"dashboard";
+// Go to a page and scroll to the top.
 function go(r){if(location.hash.slice(1)===r)render();else location.hash=r;scrollTo(0,0)}
 addEventListener("hashchange",render);
 /* Back and forward arrows use the browser history. Moving through the Intervention Centre steps adds history entries too,
    so Back returns to the previous step of the page and not only to the previous page. */
+// Add a browser-history step so the Back button moves through the support-plan steps.
 function wizPush(){try{history.pushState({wz:st.wiz.step,sid:st.wiz.sid},"")}catch(e){}}
 addEventListener("popstate",e=>{const w=st.wiz;if(e.state&&e.state.wz&&w&&w.sid&&e.state.sid===w.sid&&!w.sent&&!w.busy){w.step=Math.min(e.state.wz,w.email?7:w.secs&&w.secs.length?6:4);render()}});
+// Open a branch's student list (optionally filtered by status).
 function setScope(branch,status){st.f={fee:"all",cs:"all"};st.scope={branch,status};st.section="all";st.q="";st.limit=15;go("branch")}
+// Draw the sidebar.
 function nav(r){const it=[["dashboard","grid","College Dashboard"],["counsellors","users","Counsellors"],["interventions","heart","Intervention Centre"]];
   const cur=r==="branch"||r==="student"?"dashboard":r;$("#nav").innerHTML=it.map(([k,i,l])=>`<button data-act="nav" data-r="${k}" ${k===cur?'aria-current="page"':""}>${ic(i)}${l}</button>`).join("")}
+// THE MAIN DRAW FUNCTION: picks the page from the hash (dashboard, branch list, student profile, counsellors, interventions) and draws it from S, C, K.
 function render(){const r=route();nav(r);$("#topCollege").textContent=SETUP?.college?SETUP.college+" · "+SETUP.year:"";
   const v=$("#view");
   if(r==="dashboard"){v.innerHTML=pageDash();afterDash()}
@@ -363,6 +393,7 @@ function render(){const r=route();nav(r);$("#topCollege").textContent=SETUP?.col
   else if(r==="interventions")v.innerHTML=pageInterv();
   else{location.hash="dashboard"}}
 /* ================= dashboard ================= */
+// Draws a small decorative picture for a branch card.
 function art(i){const b=i%4,l=(d,o=.22)=>`<path d="${d}" stroke="#fff" stroke-opacity="${o}" stroke-width="1.5" fill="none"/>`,c=(x,y,r=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".38"/>`;let g="";
   if(b===0){g=l("M0 32h70l16 16h74M0 76h44l22-22h56l16 16h112M210 0v42l22 22h100M130 112V82l18-18h50")+l("M240 112V88l16-16h70",.14)+[[70,32],[160,48],[44,76],[122,54],[210,42],[232,64],[148,64]].map(p=>c(...p)).join("")}
   if(b===1){const L=[[190,[20,44,68,92]],[246,[32,56,80]],[302,[44,68]]];for(let k=0;k<2;k++)for(const a of L[k][1])for(const z of L[k+1][1])g+=l(`M${L[k][0]} ${a}L${L[k+1][0]} ${z}`,.15);L.forEach(([x,ys])=>ys.forEach(y=>g+=c(x,y,4)))}
@@ -370,34 +401,45 @@ function art(i){const b=i%4,l=(d,o=.22)=>`<path d="${d}" stroke="#fff" stroke-op
   if(b===3){for(let r=30;r<=170;r+=28)g+=`<circle cx="320" cy="112" r="${r}" stroke="#fff" stroke-opacity="${.28-r/900}" stroke-width="1.5" fill="none"/>`;for(let a=190;a<=265;a+=15){const t=a*Math.PI/180;g+=l(`M320 112L${(320+190*Math.cos(t)).toFixed(0)} ${(112+190*Math.sin(t)).toFixed(0)}`,.13)}}
   return`<svg viewBox="0 0 320 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`}
 /* ================= analytics ================= */
+// Risk bands: High / Medium / Low / Not evaluated, with colours.
 const BANDS=[["high","High risk","var(--c-red)","var(--c-navy)"],["med","Medium risk","var(--c-amb)","var(--c-navy)"],["low","Low risk","var(--c-grn)","#fff"],["na","Not evaluated","var(--c-gry)","var(--c-navy)"]];
+// Risk band of a student: High if probability >= the model threshold, Medium if >= half the threshold, otherwise Low (Not evaluated if no prediction).
 const bandOf=s=>!s.predicted?"na":s.pred.p>=s.pred.thr?"high":s.pred.p>=s.pred.thr/2?"med":"low";
+// Count students in each band.
 const countBands=g=>{const c={high:0,med:0,low:0,na:0};g.forEach(s=>c[bandOf(s)]++);return c};
+// Small maths helpers: mean and sum.
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null, sum=a=>a.reduce((x,y)=>x+y,0);
+// The colour legend under risk charts.
 const bandLegend=()=>`<div class="legend">${BANDS.map(([,l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>`;
+// Chart: stacked bars of High / Medium / Low risk for each branch.
 function riskByDept(){
   if(!SETUP.branches.length||!S.length)return'<div class="empty">No students yet. This chart fills in after students are imported.</div>';
   const rows=SETUP.branches.map(b=>{const g=S.filter(s=>s.branch===b.code);return{b,g,c:countBands(g)}}).filter(r=>r.g.length).sort((a,b)=>b.c.high-a.c.high||b.c.med-a.c.med);
   return rows.map(({b,g,c})=>`<div class="rb"><b>${esc(b.code)}</b><div class="tr" role="img" aria-label="${esc(b.code)}: ${c.high} high, ${c.med} medium, ${c.low} low risk, ${c.na} not evaluated">${BANDS.map(([k,l,col,tx])=>c[k]?`<div style="width:${c[k]/g.length*100}%;background:${col};color:${tx}" data-tip="${esc(b.code)} · ${l}: ${c[k]} of ${g.length} students (${pct(c[k]/g.length,0)})">${c[k]/g.length>=.07?c[k]:""}</div>`:"").join("")}</div><span class="num muted small">${c.high} high</span></div>`).join("")
    +bandLegend()}
+// Average semester statistics (pass rate / SGPA) used in the performance charts.
 function semStats(kind){
   return SETUP.branches.map(b=>{const g=S.filter(s=>s.branch===b.code);
     const v=[1,2].map(n=>{const h=g.filter(s=>s.sems[n-1]);if(!h.length)return null;
       const reg=sum(h.map(s=>s.sems[n-1].registered));return reg?{x:sum(h.map(s=>s.sems[n-1].passed))/reg*100,n:h.length}:null});
     return{b,v}}).filter(r=>r.v.some(Boolean))}
 const NORES='<div class="empty">No semester results yet. This chart fills in after students are imported.</div>';
+// Round charts of pass rates.
 function passRings(){
   const rows=semStats("pass");if(!rows.length)return NORES;
   const arc=(r,x,col,tip)=>{const C=2*Math.PI*r,l=Math.max(0,Math.min(100,x))/100*C;return`<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--c-gry)" stroke-width="9"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${l} ${C-l}" transform="rotate(-90 60 60)" data-tip="${tip}"/>`};
   return`<div class="rg">${rows.map(({b,v})=>`<div class="rgc"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(b.code)} subjects passed">${v[0]?arc(50,v[0].x,"var(--c-navy)",`${esc(b.code)} · Semester 1: ${v[0].x.toFixed(0)}% of registered subjects passed`):""}${v[1]?arc(35,v[1].x,"var(--c-teal)",`${esc(b.code)} · Semester 2: ${v[1].x.toFixed(0)}% of registered subjects passed`):""}<text x="60" y="66" text-anchor="middle" style="font:400 18px var(--f-head);fill:var(--c-navy)">${esc(b.code)}</text></svg>
     <span class="num small"><b style="color:var(--c-navy)">${v[0]?v[0].x.toFixed(0)+"%":"–"}</b> · <b style="color:var(--c-teal)">${v[1]?v[1].x.toFixed(0)+"%":"–"}</b></span></div>`).join("")}</div>
    <div class="legend"><span><i style="background:var(--c-navy)"></i>Outer ring: Semester 1</span><span><i style="background:var(--c-teal)"></i>Inner ring: Semester 2</span></div>`}
+// The four analytics tabs on the dashboard: Risk Distribution, Semester Performance, Gender-wise Outcomes, Risk Factors.
 const DTABS=[["risk","Risk Distribution"],["sem","Semester Performance"],["gender","Gender-wise Outcomes"],["factors","Risk Factors"]];
+// Tab 1: how many students are in each risk band.
 function danaRisk(g){
   const c=countBands(g),ev=g.length-c.na,R=58,Cc=2*Math.PI*R;let off=0,h="";
   BANDS.forEach(([k,l,col])=>{if(!c[k])return;const len=c[k]/g.length*Cc;h+=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${col}" stroke-width="22" stroke-dasharray="${len} ${Cc-len}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)" data-tip="${l}: ${c[k]} of ${g.length} students (${pct(c[k]/g.length,0)})"/>`;off+=len});
   return`<div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 160 160" width="170" height="170" role="img" aria-label="${ev} of ${g.length} students evaluated, by risk group">${h}<text x="80" y="78" text-anchor="middle" style="font:400 ${String(ev+"/"+g.length).length>5?22:28}px var(--f-head);fill:var(--c-navy)">${ev}/${g.length}</text><text x="80" y="96" text-anchor="middle" style="font:12px var(--f-body);fill:var(--muted)">evaluated</text></svg>
    <div class="legend" style="flex-direction:column;margin:0;gap:8px">${BANDS.map(([k,l,col])=>`<span><i style="background:${col}"></i>${l} <b class="num">${c[k]}</b> <span class="muted">(${pct(c[k]/g.length,0)})</span></span>`).join("")}</div></div>`}
+// Tab 2: semester 1 vs semester 2 performance.
 function danaSem(g){
   const mx=Math.max(1,...g.flatMap(s=>s.sems.map(m=>m.registered)));
   const cards=[1,2].map(n=>{const h=g.filter(s=>s.sems[n-1]);if(!h.length)return`<div class="sc"><h3>Semester ${n}</h3><p class="muted small">No results recorded.</p></div>`;
@@ -407,6 +449,7 @@ function danaSem(g){
      <div class="bar" data-tip="Semester ${n}: students registered for ${reg.toFixed(1)} subjects on average"><u style="width:${reg/mx*100}%;background:var(--c-navy)"></u><span class="num">${reg.toFixed(1)}</span></div>
      <div class="bar" data-tip="Semester ${n}: students passed ${pas.toFixed(1)} subjects on average"><u style="width:${pas/mx*100}%;background:var(--c-teal)"></u><span class="num">${pas.toFixed(1)}</span></div></div>`}).join("");
   return`<div class="cg2">${cards}</div><div class="legend"><span><i style="background:var(--c-navy)"></i>Subjects registered (average per student)</span><span><i style="background:var(--c-teal)"></i>Subjects passed (average per student)</span></div>`}
+// Tab 3: outcomes split by gender.
 function danaGender(g){
   const key=s=>{const x=String(s.gender||"").toLowerCase();return x==="male"||x==="female"?x:"not recorded"},O=[["Dropout","var(--c-red)","var(--c-navy)"],["Enrolled","var(--c-teal)","#fff"],["Graduate","var(--c-grn)","#fff"]];
   const rows=["female","male","not recorded"].map(k=>{const all=g.filter(s=>key(s)===k),ev=all.filter(s=>s.predicted);return{k,all,ev}}).filter(r=>r.ev.length);
@@ -414,17 +457,20 @@ function danaGender(g){
   return rows.map(({k,all,ev})=>{const c={Dropout:0,Enrolled:0,Graduate:0};ev.forEach(s=>c[s.pred.outcome]++);
     return`<div class="rb"><b style="text-transform:capitalize">${k}</b><div class="tr">${O.map(([o,col,tx])=>c[o]?`<div style="width:${c[o]/ev.length*100}%;background:${col};color:${tx}" data-tip="${k}: ${c[o]} of ${ev.length} evaluated students predicted ${o} (${pct(c[o]/ev.length,0)})">${c[o]/ev.length>=.07?c[o]:""}</div>`:"").join("")}</div><span class="num muted small">${ev.length} of ${all.length}</span></div>`}).join("")
    +`<div class="legend">${O.map(([o,col])=>`<span><i style="background:${col}"></i>Predicted ${o}</span>`).join("")}</div>`}
+// Tab 4: which model reasons ('Risk Factors') appear most often.
 function danaFactors(g){
   const ev=g.filter(s=>s.predicted);if(!ev.length)return'<div class="empty">No students in this department have a saved prediction yet.</div>';
   const t={};ev.forEach(s=>(s.pred.factors||[]).forEach(f=>{if(f.effect==="raises risk")t[f.factor]=(t[f.factor]||0)+1}));
   const l=Object.entries(t).sort((a,b)=>b[1]-a[1]);if(!l.length)return'<div class="empty">The model did not return any factor that raises risk for these students.</div>';
   return l.map(([f,n])=>`<div class="mb"><b class="fl">${esc(f)}</b><div class="bar" data-tip="${esc(f)}: listed as raising risk for ${n} of ${ev.length} evaluated students (${pct(n/ev.length,0)})"><u style="width:${n/ev.length*100}%;background:var(--c-amb)"></u><span class="num">${n} · ${pct(n/ev.length,0)}</span></div></div>`).join("")}
+// Builds the analytics tabs.
 function danaHTML(){
   const b=brOf(st.scope.branch);if(!b)return"";const g=scopeList();if(!g.length)return"";
   const tab=DTABS.some(x=>x[0]===st.dtab)?st.dtab:"risk",body={risk:danaRisk,sem:danaSem,gender:danaGender,factors:danaFactors}[tab](g);
   return`<div class="sech"><h2>Department Analytics</h2></div>
    <div class="seg" role="group" aria-label="Choose a chart">${DTABS.map(([k,l])=>`<button data-act="dtab" data-v="${k}" aria-pressed="${k===tab}">${l}</button>`).join("")}</div>
    <div class="panel" style="margin-top:14px">${body}</div>`}
+// PAGE 1 - COLLEGE DASHBOARD: totals (students, evaluated, flagged, open cases), branch cards and the analytics tabs.
 function pageDash(){
   const f=S.filter(flagged),ev=S.filter(s=>s.predicted),act=K.filter(k=>k.status!=="completed").length,nb=SETUP.branches.length;
   const many=nb>4;
@@ -439,9 +485,12 @@ function pageDash(){
    :`<div class="empty">No branches yet.</div>`}</section>
   ${S.length&&nb?`<div class="cg"><section class="wide"><div class="sech"><h2>Dropout Risk by Department</h2></div>${riskByDept()}</section>
    <section class="wide"><div class="sech"><h2>Subjects Passed by Department</h2></div>${passRings()}</section></div>`:""}`}
+// Runs after the dashboard is drawn (connects the upload area).
 function afterDash(){bindUpload()}
 /* ================= setup and upload ================= */
+// Empty college-setup form.
 function newForm(){return{college:"",year:"2026-27",days:["Mon","Tue","Wed","Thu","Fri"],start:"09:30",end:"16:30",n:3,br:[{code:"",name:"",ns:2},{code:"",name:"",ns:2},{code:"",name:"",ns:2}]}}
+// The set-up / upload panel on the dashboard.
 function pageSetup(){
   const f=st.fresh,saved=!!SETUP.branches.length;
   return`<div class="sech"><h2>Set up your college and add students</h2><span style="display:flex;gap:12px;flex-wrap:wrap">${DEMO&&st.fresh.mode==="fresh"?'<button class="btn quiet" data-act="backDemo">Return to the original college</button>':""}${f.ask?"":'<button class="btn quiet" data-act="freshAsk">Start fresh with my own college</button>'}</span></div>
@@ -449,6 +498,7 @@ function pageSetup(){
   <div class="panel">
    ${f.form?setupForm(f.form):`<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><div><b>${esc(SETUP.college)}</b><br><span class="muted small">${SETUP.branches.length} branches: ${SETUP.branches.map(b=>`${esc(b.code)} (${b.sections.length} section${b.sections.length>1?"s":""})`).join(", ")} · ${SETUP.days.join(", ")} ${SETUP.start} to ${SETUP.end}</span></div></div>`}
    <div class="${saved?"":"lock"}" id="upwrap">${uploadUI()}</div>${saved?"":'<p class="muted small">Save the setup first. The file is then checked against your branches and sections.</p>'}</div>`}
+// The college set-up form (name, year, days, hours, branches).
 function setupForm(F){
   const bl=n=>n>=1&&n<=26?String.fromCharCode(64+n):"?";
   return`<h3>1. Tell us about your college</h3>
@@ -460,6 +510,7 @@ function setupForm(F){
     <label class="fld">Sections<input type="number" class="fbs" data-i="${i}" min="1" max="10" value="${b.ns}"></label></div>`).join("")}</div>
    <p class="muted small">Sections are named A, B, C and so on. ${F.br.map((b,i)=>`${esc(b.code||"Branch "+(i+1))}: ${Array.from({length:b.ns},(_,k)=>bl(k+1)).join(", ")}`).join(" · ")}</p>
    <div class="actions"><button class="btn sage" data-act="saveSetup">Save setup and show my branches</button></div>`}
+// The student-file upload area.
 function uploadUI(){
   const u=st.up,done=st.upDone;
   if(done)return`<div class="success">${ic("check")}Import finished. ${done.added} new, ${done.updated} updated, ${done.skipped} skipped. No predictions were run.</div><p class="muted small">The dashboard, graphs and branch blocks above now reflect your file. Open a department to see its students.</p><div class="actions"><button class="btn quiet" data-act="upAgain">Upload another file</button></div>`;
@@ -473,6 +524,7 @@ function uploadUI(){
    <div class="fgrid">${[...REQ,...OPT].map(([k,l])=>`<label class="fld">${l}${REQ.some(r=>r[0]===k)?"":" (optional)"}<select class="map" data-k="${k}"><option value="">Not in my file</option>${u.rows[0].map((h,i)=>`<option value="${i}" ${String(u.map[k])===String(i)?"selected":""}>${esc(h)}</option>`).join("")}</select></label>`).join("")}</div>
    <h3>Checks</h3>${checksUI(v)}
    <div class="actions"><button class="btn" data-act="import" ${v.ok.length?"":"disabled"}>${ic("check")}Import ${v.ok.length} student${v.ok.length===1?"":"s"} and update the website</button>${v.bad.length?`<span class="muted small">${v.bad.length} row${v.bad.length===1?"":"s"} with errors will be skipped.</span>`:""}</div>`}
+// Shows the result of checking the file: rows OK, rows with problems, missing branches/sections.
 function checksUI(v){
   const ub=Object.keys(v.unkB),us=v.unkS;let h='<div class="issues">';
   if(v.missing.length)h+=`<div class="issue"><span>These required columns are not matched: ${v.missing.join(", ")}.</span></div>`;
@@ -482,8 +534,11 @@ function checksUI(v){
   if(v.upd)h+=`<div class="issue w"><span>${v.upd} student ID${v.upd===1?"":"s"} already exist. Their details will be updated. A saved prediction is cleared only if their semester results changed.</span></div>`;
   if(!ub.length&&!Object.keys(us).length&&!v.bad.length&&!v.missing.length)h+=`<div class="success" style="font-weight:500">${ic("check")}All ${v.ok.length} rows look good.</div>`;
   return h+"</div>"}
+// Normalise a header name (letters and digits only, lower case).
 const norm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"");
+// Guess which file column is which field from the header names (same idea as upload.py).
 function autoMap(head){const m={},n=head.map(norm);[...REQ,...OPT].forEach(([k,,syn])=>{const i=n.findIndex(h=>syn.includes(h)||h===norm(k));m[k]=i>=0?i:""});return m}
+// Check every row of the uploaded student file in the browser (IDs, names, branch/section, semester numbers, SGPA 0-10, optional fields). The server checks again.
 function validate(){
   const u=st.up,m=u.map,res={ok:[],bad:[],unkB:{},unkS:{},upd:0,missing:REQ.filter(([k])=>m[k]===""||m[k]==null).map(r=>r[1])};
   if(res.missing.length)return res;const seen=new Set();
@@ -502,41 +557,59 @@ function validate(){
     const exist=byId(id);if(exist)res.upd++;
     res.ok.push({id,name,email:g("email")||null,branch:b.code,section:b.sections.find(x=>x.toUpperCase()===sec),age:g("age")?+g("age"):null,gender:g("gender").toLowerCase()||null,fee:g("fee")||null,prevQ:g("prevQ")?+g("prevQ"):null,adm:g("adm")?+g("adm"):null,sems,exist:!!exist})});
   return res}
+// Read a CSV text into rows.
 function parseCSV(t){return t.trim().split(/\r?\n/).map(l=>l.split(",").map(x=>x.trim().replace(/^"|"$/g,"")))}
+// Store the file's rows and guess the column mapping.
 function setRows(name,rows,wb,sheet){st.up={name,rows,wb,sheet,map:autoMap(rows[0]||[])};st.upDone=null;rerenderSetup()}
+// Read an uploaded .csv or .xlsx file in the browser (Excel files use the SheetJS library).
 function readFile(f){const ext=f.name.split(".").pop().toLowerCase();
   if(ext==="csv")f.text().then(t=>setRows(f.name,parseCSV(t)));
   else if(ext==="xlsx"||ext==="xls"){if(!window.XLSX)return toast("The Excel reader did not load. Save the sheet as CSV and try again.");
     f.arrayBuffer().then(b=>{const wb=XLSX.read(b),s=wb.SheetNames[0];setRows(f.name,XLSX.utils.sheet_to_json(wb.Sheets[s],{header:1,defval:""}),wb,s)})}
   else toast("Please use an .xlsx, .xls or .csv file.")}
+// Make the 'sample file' rows for the Download-sample buttons.
 function sampleRows(kind){const H=REQ.map(r=>r[0]).concat(["email","gender"]);const row=s=>[s.id,s.name,s.branch,s.section,...s.sems.flatMap(x=>[x.registered,x.passed,x.sgpa]),s.email,s.gender];
   const src=DEMO.S;let rows;
   if(kind==="3")rows=src.filter(s=>["CSE","CSM","IT"].includes(s.branch)).map(row);
   else{rows=src.slice(0,30).map(row);rows.push(["E9001","Asha Verma","ECE","A",8,6,7.1,8,7,7.4,"",""],["E9002","Rohit Nair","ECE","B",8,5,6.4,8,6,6.8,"",""],["S0001","Dup Row","CSE","A",8,4,6,8,4,6,"",""],["BAD01","Broken Marks","CSE","A",8,9,6,8,4,12,"",""]);rows[1][3]="F"}
   return[H,...rows]}
+// Connect drag-and-drop and the file picker.
 function bindUpload(){const d=$("#drop"),i=$("#file");if(d){d.ondragover=d.ondragenter=e=>{e.preventDefault();d.classList.add("over")};d.ondragleave=()=>d.classList.remove("over");d.ondrop=e=>{e.preventDefault();d.classList.remove("over");if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])};if(i)i.onchange=e=>e.target.files[0]&&readFile(e.target.files[0])}}
+// Redraw the setup / upload panel.
 function rerenderSetup(){const el=$("#setup");if(el){el.innerHTML=pageSetup();bindUpload()}}
+// Copy the typed setup form values.
 function readForm(){const F=st.fresh.form;if(!F)return;F.college=$("#fc").value;F.year=$("#fy").value;F.start=$("#fs").value;F.end=$("#fe").value;F.days=[...document.querySelectorAll(".fd:checked")].map(x=>x.value);
   document.querySelectorAll(".fbc").forEach(x=>F.br[+x.dataset.i].code=x.value.trim().toUpperCase());document.querySelectorAll(".fbn").forEach(x=>F.br[+x.dataset.i].name=x.value);document.querySelectorAll(".fbs").forEach(x=>F.br[+x.dataset.i].ns=Math.max(1,Math.min(10,+x.value||1)))}
+// Next unused demo counsellor name.
 const freeName=()=>SNAMES.find(n=>!C.some(c=>c.name===n))||"Counsellor "+(C.length+1);
+// Create two placeholder counsellors for every branch (used in the browser view).
 function makeCounsellors(){C=[];SETUP.branches.forEach((b,i)=>{for(let k=0;k<2;k++)C.push(mkC({id:nextCId(),name:freeName(),dept:b.code,max:15,avail:["Mon-Fri 10:00-16:00","Mon-Wed 09:30-15:30","Tue-Sat 11:00-17:00"][(i+k)%3]}))})}
+// Apply the checked rows to the page: existing students (same ID) are updated - and lose their old prediction if their semester results changed - new ones are added.
 function doImport(){const v=validate();let added=0,updated=0;
   v.ok.forEach(r=>{const e=byId(r.id);if(e){const same=JSON.stringify(e.sems)===JSON.stringify(r.sems);Object.assign(e,{name:r.name,branch:r.branch,section:r.section,sems:r.sems,email:r.email??e.email});if(!same){e.predicted=false;e.pred=null}updated++}
     else{S.push({id:r.id,name:r.name,email:r.email,branch:r.branch,section:r.section,age:r.age,gender:r.gender,hostel:null,firstGen:null,scholarship:null,fee:r.fee,prevQ:r.prevQ,adm:r.adm,sems:r.sems,predicted:false,pred:null,hist:[]});added++}});
   st.upDone={added,updated,skipped:v.bad.length};st.up=null;render();setTimeout(()=>document.getElementById("setup")?.scrollIntoView({behavior:"smooth"}),50);toast(`Website updated: ${added+updated} students imported.`)}
 /* ================= student directory ================= */
+// Students of the branch that is open.
 function scopeList(){return S.filter(s=>s.branch===st.scope.branch)}
+// A student's open case, or their latest case.
 const curCase=s=>activeCase(s.id)||casesOf(s.id).slice().sort((a,b)=>b.opened.localeCompare(a.opened)||b.id.localeCompare(a.id))[0];
+// Counsellor status of a student: none / allocated / report (a counsellor note has arrived).
 function csOf(s){const k=activeCase(s.id)||curCase(s);if(!k||!k.cid)return"none";if(k.notes.length)return"report";return k.status==="completed"?"none":"allocated"}
+// Fee filter value: pending / not pending.
 const feeOf=s=>s.fee==="Pending"?"pending":s.fee==="Paid"?"notpending":"";
+// The filters above the student list (fee status, counsellor status).
 const FILT=[
  ["fee","Fees status",[["all","All"],["pending","Pending"],["notpending","Not pending"]]],
  ["cs","Counselling status",[["all","All"],["none","Not allocated"],["allocated","Allocated"],["report","Report submitted"]]]];
 const fMatch={fee:feeOf,cs:csOf};
+// True if any filter or search text is active.
 const anyFilter=()=>st.q.trim()||st.scope.status!=="all"||Object.values(st.f).some(v=>v!=="all");
+// Apply search text, status and filters to the students of the open branch.
 function filtered(){const q=st.q.trim().toLowerCase(),sc=st.scope;
   return scopeList().filter(s=>Object.keys(st.f).every(k=>st.f[k]==="all"||fMatch[k](s)===st.f[k])).filter(s=>(st.section==="all"||s.section===st.section)&&(sc.status==="all"||(sc.status==="flagged"&&flagged(s))||(sc.status==="clear"&&s.predicted&&!s.pred.flag)||(sc.status==="pending"&&!s.predicted))&&(!q||s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q)))
    .sort((a,b)=>(b.predicted?b.pred.p:-1)-(a.predicted?a.pred.p:-1)||a.id.localeCompare(b.id))}
+// PAGE 2 - BRANCH STUDENT LIST: section tabs, search, filters and the table.
 function pageDir(){
   const sc=st.scope,b=sc.branch&&brOf(sc.branch);
   const all=scopeList();
@@ -551,12 +624,14 @@ function pageDir(){
    <div class="fgp grow"><span>Search</span><div class="search">${ic("search")}<input id="q" type="text" placeholder="Search by name or ID" value="${esc(st.q)}" aria-label="Search students in this branch"></div></div>
    ${anyFilter()?'<button class="btn quiet sm" data-act="clearF">Clear filters</button>':""}</div>
   <div class="tw" id="dir">${dirTable()}</div>`}
+// The student table (with 'show more').
 function dirTable(){const l=filtered(),show=l.slice(0,st.limit);
   return`<table><thead><tr><th>Student</th><th>Section</th><th class="hide-s">Semester ${st.sem}: passed</th><th class="hide-s">SGPA</th><th>Prediction</th><th></th></tr></thead><tbody>
   ${show.map(s=>{const m=s.sems[st.sem-1];return`<tr class="go" data-act="open" data-id="${esc(s.id)}"><td class="who"><b>${esc(s.name)}</b><span>${esc(s.id)}</span></td><td>${esc(s.section)}</td><td class="hide-s num">${m?m.passed+" of "+m.registered:"–"}</td><td class="hide-s num">${m?m.sgpa.toFixed(1):"–"}</td>
    <td>${s.predicted?outChip(s.pred.outcome)+" ":""}${riskCell(s)}</td><td style="text-align:right;color:var(--muted)">${ic("chev")}</td></tr>`}).join("")||`<tr><td colspan="6"><div class="empty">${scopeList().length?"No students match these filters.":"No students in this branch yet."}</div></td></tr>`}
   </tbody></table><div style="padding:14px 4px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="muted small num">Showing ${show.length} of ${l.length}</span>${l.length>show.length?'<button class="btn quiet" data-act="more">Show 15 more</button>':""}</div>`}
 /* ================= student profile ================= */
+// Semester 1 vs 2 mini chart for one student.
 function semChart(s){const [a,b]=s.sems;if(!a||!b)return'<p class="muted">Both semesters are needed to draw this.</p>';
   const W=300,H=180,x0=34,bw=30,mxr=Math.max(a.registered,b.registered,8),sc=v=>H-28-(v/mxr)*(H-54),sg=v=>H-28-(v/10)*(H-54);
   const grid=(ticks,f)=>ticks.map(t=>`<line x1="${x0}" x2="${W}" y1="${f(t)}" y2="${f(t)}" style="stroke:var(--line)"/><text x="${x0-6}" y="${f(t)+4}" text-anchor="end">${t}</text>`).join("");
@@ -564,6 +639,7 @@ function semChart(s){const [a,b]=s.sems;if(!a||!b)return'<p class="muted">Both s
   const c2=grid([0,5,10],sg)+[a,b].map((m,i)=>{const gx=x0+52+i*100;return`<rect x="${gx}" y="${sg(m.sgpa)}" width="${bw+10}" height="${H-28-sg(m.sgpa)}" rx="3" style="fill:var(--sage)"/><text class="v" x="${gx+(bw+10)/2}" y="${sg(m.sgpa)-5}" text-anchor="middle">${m.sgpa.toFixed(1)}</text><text x="${gx+(bw+10)/2}" y="${H-9}" text-anchor="middle">Semester ${i+1}</text>`}).join("");
   return`<div class="charts"><div><h3>Subjects passed</h3><p class="muted small">Light bar: registered. Dark bar: passed.</p><svg class="svgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Semester 1: ${a.passed} of ${a.registered} passed. Semester 2: ${b.passed} of ${b.registered} passed.">${c1}</svg></div>
    <div><h3>SGPA</h3><p class="muted small">Scale 0 to 10.</p><svg class="svgc" viewBox="0 0 ${W} ${H}" role="img" aria-label="SGPA ${a.sgpa} in semester 1 and ${b.sgpa} in semester 2">${c2}</svg></div></div>`}
+// The prediction panel of a student: risk, outcome, probabilities, flag and the top-3 reasons; or the 'Run prediction' button.
 function predBlock(s){
   if(st.predicting===s.id)return`<p><span class="spin"></span> Running the model…</p>`;
   if(!s.predicted)return`<p class="muted">No prediction yet. Press Predict student to run the model on this student's saved record.</p>`;
@@ -574,6 +650,7 @@ function predBlock(s){
    <div style="margin:12px 0">${["Dropout","Enrolled","Graduate"].map(k=>`<div class="prob"><span>${k}</span><i><u style="width:${pr[k]*100}%"></u></i><span class="num">${pct(pr[k])}</span></div>`).join("")}</div>
    <h3 style="margin-top:14px">Factors returned by the model</h3>${p.factors.map(f=>`<div class="factor"><span>${esc(f.factor)}</span><span class="chip c-${f.effect==="raises risk"?"rose":"sage"}">${esc(f.effect)}</span></div>`).join("")}
 `}
+// PAGE 3 - STUDENT PROFILE: details, results, prediction history and a 'Make a support plan' button.
 function pageProfile(s){
   const b=brOf(s.branch),nn=v=>v==null||v===""?'<span class="muted">Not provided</span>':esc(v);
   return`<div><div class="crumbs"><button data-act="nav" data-r="dashboard">College Dashboard</button>${ic("chev")}<button data-act="back">${esc(s.branch)}</button>${ic("chev")}<span>${esc(s.name)}</span></div>
@@ -588,7 +665,9 @@ function pageProfile(s){
    <section class="psec"><h2>Financial and scholarship</h2><dl><div><dt>Fee status</dt><dd>${nn(s.fee)}</dd></div><div><dt>Holds a scholarship</dt><dd>${s.scholarship==null?nn(null):s.scholarship?"Yes":"No"}</dd></div><div><dt>First in family at college</dt><dd>${s.firstGen==null?nn(null):s.firstGen?"Yes":"No"}</dd></div></dl></section>
   </div>`}
 /* ================= intervention centre ================= */
+// Add minutes to a 'HH:MM' time.
 const addMin=(t,m)=>{let[h,mi]=t.split(":").map(Number);let x=h*60+mi+m;return String(Math.floor(x/60)%24).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};
+// Builds the draft text for ONE support type in the browser (the standard wording used before/without the AI).
 function buildDraft(s,type,region){
   const reasons=s.pred.factors.filter(f=>f.effect==="raises risk").map(f=>f.factor.toLowerCase()).join("; ")||"results in the first year";
   const out=[],add=(h,t)=>out.push({h,t});
@@ -601,35 +680,54 @@ function buildDraft(s,type,region){
   return out}
 /* ================= counsellors ================= */
 const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+// ld = a counsellor's current load (number of open cases).
 const ld=c=>K.filter(k=>k.cid===c.id&&k.status!=="completed").length;
+// A counsellor can take a student only if Active and under their maximum.
 const canTake=c=>!!c&&c.active&&ld(c)<c.max;
+// 'Mon-Fri 10:00-16:00' -> days, start and end.
 function parseAvail(a){const m=/^(\w{3})(?:-(\w{3}))?\s+(\d\d:\d\d)-(\d\d:\d\d)$/.exec(a||"");if(!m)return{days:["Mon","Tue","Wed","Thu","Fri"],start:"10:00",end:"16:00"};
   let days=[m[1]];if(m[2]){const i=DAYS.indexOf(m[1]),j=DAYS.indexOf(m[2]);days=[];for(let x=i;;x=(x+1)%7){days.push(DAYS[x]);if(x===j)break}}return{days,start:m[3],end:m[4]}}
+// List of days -> short text.
 function daysStr(d){const i=d.map(x=>DAYS.indexOf(x)).sort((a,b)=>a-b);if(!i.length)return"No days set";const run=i.every((x,k)=>k===0||x===i[k-1]+1);return run&&i.length>2?DAYS[i[0]]+"-"+DAYS[i[i.length-1]]:i.map(x=>DAYS[x]).join(", ")}
+// A counsellor's availability as text.
 const availStr=c=>`${daysStr(c.days)} ${c.start}-${c.end}`;
+// Make an email-style name from a counsellor's name.
 const slugName=n=>n.toLowerCase().replace(/^(dr|prof|ms|mr|mrs)\.?\s+/,"").replace(/[^a-z]+/g,".").replace(/^\.|\.$/g,"");
+// Build a counsellor object in the shape this page uses.
 function mkC(o){const p=o.days?{days:o.days,start:o.start,end:o.end}:parseAvail(o.avail);const c={id:o.id,name:o.name,dept:o.dept,max:o.max||15,email:o.email||"",active:o.active!==false,days:p.days,start:p.start,end:p.end};return c}
+// Next case number (CASE0001, CASE0002...).
 const nextCaseId=()=>"CASE"+String(Math.max(0,...K.map(k=>+k.id.slice(4)))+1).padStart(4,"0");
+// Next counsellor id (C001, C002...).
 const nextCId=()=>"C"+String(Math.max(0,...C.map(c=>+c.id.slice(1)||0))+1).padStart(3,"0");
 /* Cases live in the database. These helpers call the backend and then put the saved case into the page's list K. */
+// Put a case returned by the server into the page's list K (replace if it exists, add if new).
 function upsertCase(k){const i=K.findIndex(x=>x.id===k.id);if(i>=0)K[i]=k;else K.push(k);return k}
+// Assign a counsellor to a student's case: checks Active, not already assigned and capacity here for quick feedback, then calls POST /api/cases/assign (the server checks again).
 async function assignCase(sid,cid){
   const c=C.find(x=>x.id===cid),s=byId(sid);if(!c||!s)return"That counsellor or student was not found.";
   if(!c.active)return`${c.name} is inactive and cannot receive new students.`;
   const k=activeCase(sid);if(k&&k.cid===cid)return"This student is already assigned to that counsellor.";
   if(ld(c)>=c.max)return`${c.name} is at full capacity (${c.max} of ${c.max}).`;
   try{const j=await api("/cases/assign",{student_id:sid,counsellor_id:cid});return upsertCase(j.case)}catch(e){return e.message}}
+// Counsellor suggestions: same department first, then the least loaded.
 function suggestions(s){const sc=c=>(c.dept===s.branch?0:1000)+ld(c)/c.max*100;return C.filter(canTake).map(c=>({c,same:c.dept===s.branch})).sort((a,b)=>sc(a.c)-sc(b.c))}
+// The counsellor picker shown inside the support-plan steps.
 function counsUI(sid){const s=byId(sid),k=activeCase(sid),cur=k&&k.cid?C.find(x=>x.id===k.cid):null,sug=suggestions(s);
   return`${cur?`<p class="small">Currently assigned to <b>${esc(cur.name)}</b>. Choosing someone else reassigns this student. The case history is kept.</p>`:""}
    <div class="tw"><table class="cap"><thead><tr><th>Counsellor</th><th>Department</th><th>Workload</th><th>Availability</th><th></th></tr></thead><tbody>${sug.slice(0,6).map(({c,same},i)=>`<tr><td><b>${esc(c.name)}</b> ${i===0&&same?'<span class="chip c-sage">Suggested</span>':""}</td><td>${esc(c.dept)}${same?"":' <span class="chip c-amber">Different department</span>'}</td><td class="num">${ld(c)} of ${c.max} · ${c.max-ld(c)} free</td><td>${esc(availStr(c))}</td><td><button class="btn quiet" data-act="assignPick" data-cid="${c.id}" ${cur&&cur.id===c.id?"disabled":""}>Assign</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">No active counsellor has free capacity right now.</td></tr>'}</tbody></table></div>`}
 /* modal */
+// Open a pop-up window (add / edit / profile of a counsellor).
 function openModal(m){st.modal=m;paintModal()}
+// Close the pop-up.
 function closeModal(){st.modal=null;paintModal()}
+// Draw the pop-up.
 function paintModal(){const el=$("#modal");if(!st.modal){el.hidden=true;el.innerHTML="";return}el.hidden=false;el.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-label="${esc(modalTitle())}">${modalHTML()}</div>`;const f=el.querySelector("input,select,button");if(f&&!st.modal.keep)f.focus()}
+// Title of the pop-up.
 const modalTitle=()=>st.modal.type==="form"?(st.modal.id?"Edit counsellor":"Add counsellor"):"Counsellor profile";
+// Content of the pop-up.
 function modalHTML(){const m=st.modal,c=m.id?C.find(x=>x.id===m.id):null;
   if(m.type==="form")return consForm(c);if(!c)return"";return profileHTML(c)}
+// The add / edit counsellor form.
 function consForm(c){
   if(c)return`<div class="mh"><h2>Edit counsellor</h2><button class="btn quiet sm" data-act="mclose" aria-label="Close">Close</button></div>
    <div class="fg"><label>Maximum students<input class="fi" id="cm" type="number" min="1" max="50" value="${c.max}"></label></div>
@@ -648,6 +746,7 @@ function consForm(c){
    <div class="fg"><label>Working hours from<input class="fi" id="cs" type="time" value="${v.start}"></label><label>Working hours to<input class="fi" id="ct" type="time" value="${v.end}"></label></div>
    <div class="ferr" id="cferr" role="alert"></div>
    <div class="actions"><button class="btn" data-act="csave" ${SETUP.branches.length?"":"disabled"}>Add counsellor</button><button class="btn quiet" data-act="mclose">Cancel</button></div>`}
+// Validate and save the counsellor form in the page.
 function saveCons(){const m=st.modal,e=m.id?C.find(x=>x.id===m.id):null,q=i=>$("#"+i).value.trim(),err=[];
   const max=Math.floor(+$("#cm").value),maxErr=!(max>=1&&max<=50)?"Maximum students must be between 1 and 50.":e&&max<ld(e)?`Maximum students cannot be below the ${ld(e)} students already allocated.`:"";
   if(e){if(maxErr){$("#cferr").innerHTML="• "+esc(maxErr);return}
@@ -660,13 +759,16 @@ function saveCons(){const m=st.modal,e=m.id?C.find(x=>x.id===m.id):null,q=i=>$("
   if(err.length){$("#cferr").innerHTML=err.map(x=>"• "+esc(x)).join("<br>");return}
   C.push(mkC({id,name,email,dept,max,days:DAYS.filter(d=>days.includes(d)),start,end,active}));toast("Counsellor added.");
   closeModal();render()}
+// One student line in a counsellor's profile.
 function stuRow(k){const s=byId(k.sid);return`<div class="mrow"><div><b>${esc(s?.name||k.sid)}</b> <span class="muted small">${esc(k.sid)} · ${esc(s?.branch)}-${esc(s?.section)}</span><br><span class="muted small">${k.id} · ${esc(k.types.join(", "))}</span></div></div>`}
+// Counsellor profile: open and completed cases.
 function profileHTML(c){const act=K.filter(k=>k.cid===c.id&&k.status!=="completed"),done=K.filter(k=>k.cid===c.id&&k.status==="completed");
   return`<div class="mh"><div><h2>${esc(c.name)}</h2><span class="muted small">${esc(c.id)} · ${esc(c.dept)}</span></div><button class="btn quiet sm" data-act="mclose">Close</button></div>
    <dl class="pf"><div><dt>Status</dt><dd>${c.active?'<span class="chip c-sage">Active</span>':'<span class="chip c-none">Inactive</span>'}</dd></div><div><dt>Email</dt><dd>${esc(c.email)||'<span class="muted">Not provided</span>'}</dd></div><div><dt>Working days</dt><dd>${esc(daysStr(c.days))}</dd></div><div><dt>Working hours</dt><dd>${c.start} to ${c.end}</dd></div><div><dt>Workload</dt><dd class="num">${act.length} of ${c.max} · ${Math.max(0,c.max-act.length)} free</dd></div><div><dt>Completed cases</dt><dd class="num">${done.length}</dd></div></dl>
    <h3 style="margin:16px 0 6px">Allocated students</h3>${act.map(stuRow).join("")||'<p class="muted small">No students are allocated right now.</p>'}
    ${done.length?`<h3 style="margin:16px 0 6px">Completed cases</h3>${done.map(stuRow).join("")}`:""}
    <div class="actions" style="margin-top:16px"><button class="btn quiet" data-act="cedit" data-id="${c.id}">Edit counsellor</button></div>`}
+// A counsellor card with a workload bar (green / amber / full).
 function consCard(c){const l=ld(c),dn=K.filter(k=>k.cid===c.id&&k.status==="completed").length,full=l>=c.max,w=Math.min(100,l/c.max*100),cl=full?"full":w>=75?"high":"ok";
   return`<article class="cc ${c.active?"":"off"}" data-act="cprofile" data-id="${c.id}" tabindex="0" role="button" aria-label="Open profile of ${esc(c.name)}">
    <div class="cc-h"><div><h3>${esc(c.name)}</h3><span class="muted small">${esc(c.id)} · ${esc(c.dept)}</span></div>${c.active?"":'<span class="chip c-none">Inactive</span>'}</div>
@@ -674,43 +776,62 @@ function consCard(c){const l=ld(c),dn=K.filter(k=>k.cid===c.id&&k.status==="comp
    <div><div class="meter ${cl}" role="img" aria-label="${l} of ${c.max} students allocated"><i style="width:${w}%"></i></div><p class="small" style="margin-top:6px"><b class="num">${l} of ${c.max}</b> allocated · <b class="num">${Math.max(0,c.max-l)}</b> slots available · <b class="num">${dn}</b> completed ${full?'<span class="chip c-rose">At capacity</span>':""}</p></div>
    <dl class="cc-d"><div><dt>Working days</dt><dd>${esc(daysStr(c.days))}</dd></div><div><dt>Working hours</dt><dd>${c.start} to ${c.end}</dd></div></dl>
    <div class="cc-a"><button class="btn quiet sm" data-act="cedit" data-id="${c.id}">Edit counsellor</button></div></article>`}
+// PAGE 4 - COUNSELLORS: cards with workload, add / edit / view profile.
 function pageCons(){const a=C.filter(c=>c.active).length;
   return`<div class="ph"><div><h1>Counsellors</h1></div></div>
    ${C.length?`<p class="muted small" style="margin:-8px 0 16px">${C.length} counsellors · ${a} active · ${C.reduce((n,c)=>n+ld(c),0)} students allocated</p><div class="cons">${C.map(consCard).join("")}</div>`:'<div class="empty">No counsellors yet. Add the first one with the button above.</div>'}`}
 /* ---- support plan workflow ---- */
+// Headings left out of the email text.
 const SKIP_H=["Support plan"];
+// Turns web addresses found in a draft into clickable 'Open:' links.
 const linkRow=x=>{const u=[...new Set(String(x).match(/https?:\/\/[^\s)]+/g)||[])];return u.length?`<p class="small" style="margin:6px 0 0">Open: ${u.map(l=>`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(l.replace(/^https?:\/\//,""))}</a>`).join(" · ")}</p>`:""}
+// The support types chosen in the wizard.
 const wizTypes=w=>w.types.map(id=>TYPES.find(t=>t.id===id));
+// Combine the drafts of several support types into one plan, without repeating headings.
 function buildDraftMulti(s,types,region){const out=[];types.forEach(t=>buildDraft(s,t,region).forEach(x=>{if(!out.some(o=>o.h===x.h))out.push(x)}));
   return[...out.filter(x=>x.h==="Support plan"),...out.filter(x=>x.h!=="Support plan")]}
+// Write the email: greeting by first name, the plan sections, and a closing. The admin can edit it before sending.
 function buildEmail(s,w){const first=s.name.split(" ")[0],sec=w.secs.filter(x=>!SKIP_H.includes(x.h));
   const b=[`Dear ${first},`,"",`We are writing from ${SETUP.college} to share a study support plan prepared for you. Please read it and keep it for reference.`,""];
   sec.forEach(x=>{b.push(x.h,x.t,"")});
   b.push(`If you have questions, reply to this email or visit the student support office during college hours (${SETUP.days.join(", ")}, ${SETUP.start} to ${SETUP.end}).`,"","With best wishes,",`Student Support Team, ${SETUP.college}`);
   return{to:s.email||"",subject:`Your study support plan from ${SETUP.college}`,body:b.join("\n")}}
+// Reset the support-plan wizard to step 1 (optionally jump to a given step/student).
 function resetWiz(x){const w=st.wiz;Object.keys(w).forEach(k=>delete w[k]);Object.assign(w,{step:1,reached:1,sid:null,region:(SETUP&&SETUP.state)||"",hours:"2",focus:[],subs:null,subsFor:null,reasons:[],rdays:["Mon"],rhours:"2",src:null,types:[],secs:[],busy:false,email:null,sending:false,sent:null,err:null,assigned:null,q:"",useNote:false},x||{})}
+// The step bar: Student -> Counsellor -> Support -> Draft -> Send.
 function wizSteps(){const w=st.wiz;
   const N=[["Student","search",[1]],["Counsellor","users",[2]],["Support","heart",[4]],["Draft","pen",[5,6]],["Send","arrow",[7]]];
   return`<ol class="wsteps">${N.map(([l,i,set])=>{const done=Math.max(...set)<w.step,now=set.includes(w.step);
     return`<li class="${done?"done":now?"now":""}"><span class="wi">${ic(done?"check":i)}</span>${done&&!w.sent?`<button data-act="step" data-n="${set[0]}">${l}</button>`:l}</li>`}).join("")}</ol>`}
+// Step 1 list: only FLAGGED students, highest risk first (top 7, with search).
 function wizList(q){q=(q||"").toLowerCase();const l=S.filter(s=>flagged(s)&&(!q||s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q))).sort((a,b)=>b.pred.p-a.pred.p).slice(0,7);
   return l.map(s=>{const k=activeCase(s.id),c=k&&k.cid?C.find(x=>x.id===k.cid):null;return`<button data-act="wpick" data-id="${esc(s.id)}" class="${s.id===st.wiz.sid?"on":""}"><span class="who"><b>${esc(s.name)}</b><span>${esc(s.id)} · ${esc(s.branch)}-${esc(s.section)}</span></span><span><span class="num muted">${pct(s.pred.p)}</span></span></button>`}).join("")||'<div class="empty">No flagged students. Students appear here after they are evaluated and flagged.</div>'}
+// The green bar after sending: 'Email sent to ...' - or, if email is not set up on the server, 'Plan saved. No email was sent'.
 function wizBanners(w,s){
   return`${w.sent&&!w.sent.hide?`<div class="success" id="sentBar" style="transition:opacity .35s">${ic("check")}${w.sent.real?"Email sent to "+esc(w.sent.to)+".":"Plan saved. No email was sent because email is not set up on the server."}</div>`:""}`}
 /* ---- case state, shared by the wizard and Tracked cases ---- */
+// Marker type for a case that exists only to hold a counsellor (no plan yet).
 const PLACEHOLDER="Counsellor assignment only";
+// True if the case has a real plan.
 const hasPlan=k=>k.types.some(t=>t!==PLACEHOLDER);
+// Status shown for a case: Completed / Not assigned / Plan emailed / Note received / Waiting for counsellor's note.
 function caseState(k){
   if(k.status==="completed")return["Completed","c-sage"];
   if(!k.cid)return["Not assigned","c-none"];
   if(hasPlan(k))return["Plan emailed","c-sage"];
   if(k.notes.length)return["Note received","c-amber"];
   return["Waiting for counsellor's note","c-sand"]}
+// Draw case notes (newest first).
 const notesHTML=notes=>notes.slice().reverse().map(n=>`<div class="note" style="margin-bottom:8px"><small class="muted">${esc(n.date)} · ${esc(n.author)}</small><br>${esc(n.text)}</div>`).join("");
+// Return to the Tracked cases list and show a message.
 function backToCases(msg){resetWiz();render();toast(msg);setTimeout(()=>{const t=document.getElementById("track");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})},60)}
+// Study-difficulty reasons a counsellor can tick (same list as the server's drafts.py).
 const REASONS=["Difficulty understanding concepts","Irregular attendance","Not enough study time","Needs more practice","Exam anxiety","Travel or hostel difficulties","Needs help with time management"];
+// Split 'Maths II; Data Structures' into a list.
 const splitSubs=t=>String(t||"").split(/[;|]/).map(x=>x.trim()).filter(Boolean);
+// Draw a group of tick-boxes.
 function chips(list,sel,act){return`<div class="dchips">${list.map(x=>`<label class="dchip"><input type="checkbox" value="${esc(x)}" data-act="${act}" ${sel.includes(x)?"checked":""}><span>${esc(x)}</span></label>`).join("")}</div>`}
+// The options form for a custom plan: subjects to clear, reasons, study hours, focus areas, remedial classes, optional counsellor note.
 function optBlock(w,s){
   const all=splitSubs(s.failedSubjects);if(w.subsFor!==s.id){w.subs=all.slice();w.subsFor=s.id}
   const days=(SETUP&&SETUP.days)||["Mon","Tue","Wed","Thu","Fri"];
@@ -721,6 +842,7 @@ function optBlock(w,s){
    <div class="fl"><span>Focus areas (optional)</span>${chips(FOCUS,w.focus,"focus")}</div>
    ${w.types.includes("time")?`<div class="fl"><span>Remedial classes at college, after college hours (days)</span>${chips(days,w.rdays,"rday")}</div>`:""}
   </div>`}
+// Draw the current step of the support-plan wizard.
 function wizBody(){const w=st.wiz,s=byId(w.sid);
   if(w.sent)return wizBanners(w,s);
   if(w.step===1)return`<h2>Select a student to support</h2><div class="search" style="max-width:none">${ic("search")}<input id="wq" type="text" placeholder="Search flagged students" value="${esc(w.q)}" aria-label="Search flagged students"></div><div class="pick" id="wlist">${wizList(w.q)}</div>`;
@@ -733,7 +855,7 @@ function wizBody(){const w=st.wiz,s=byId(w.sid);
   if(w.step===5)return`<h2>Generate the draft</h2>
     <div class="actions"><button class="btn" data-act="gen" ${w.busy?"disabled":""}>${w.busy?'<span class="spin"></span> Writing draft…':ic("pen")+"Generate draft"}</button></div>`;
   if(w.step===6)return`<h2>Review and edit</h2>
-    ${w.src==="ai"?'<div class="note">Written by an AI assistant from the subjects and reasons you chose. </div>':' '}
+    ${w.src==="ai"?'<div class="note">Written by an AI assistant from the subjects and reasons you chose. It was given no name, ID, email or marks. Please read every line before you send it.</div>':'<div class="note">A standard template was used. The AI assistant was not used or was not available.</div>'}
     ${w.secs.map((x,i)=>`<div class="dsec"><h3>${esc(x.h)}</h3><textarea data-sec="${i}" rows="${Math.min(12,x.t.split("\n").length+1)}" aria-label="${esc(x.h)}">${esc(x.t)}</textarea>${linkRow(x.t)}</div>`).join("")}
     <div class="actions" style="margin-top:14px"><button class="btn" data-act="toEmail">Continue</button><button class="btn quiet" data-act="newPlan">Discard draft</button></div>`;
   const e=w.email;
@@ -745,6 +867,7 @@ function wizBody(){const w=st.wiz,s=byId(w.sid);
    ${e.to?"":'<div class="ferr" role="alert" style="display:block;margin-top:10px">This student has no email address on record, so nothing can be sent.</div>'}
    <div class="actions" style="margin-top:12px"><button class="btn sage" data-act="sendEmail" ${w.sending||!e.to?"disabled":""}>${w.sending?'<span class="spin"></span> Sending…':w.err?"Try again":"Send to Student"}</button><button class="btn quiet" data-act="step" data-n="6">Back to draft</button></div>
 `}
+// Detail view of one case: student, counsellor, plan, goals, notes and timeline; buttons to advance, resolve or record the outcome.
 function caseDetail(k){
   const s=byId(k.sid)||{name:k.sid,id:k.sid,branch:"",section:""},c=C.find(x=>x.id===k.cid),[lab,cls]=caseState(k),plans=k.types.filter(t=>t!==PLACEHOLDER);
   return`<div class="ph"><div><h1>${esc(s.name)}</h1><p class="muted">${esc(k.id)} · ${esc(s.id)} · ${esc(s.branch)}${s.section?"-"+esc(s.section):""}</p></div><button class="btn quiet" data-act="closecase">Back to cases</button></div>
@@ -753,6 +876,7 @@ function caseDetail(k){
   <section><h2 style="margin-bottom:12px">Counsellor's note</h2>${k.notes.length?notesHTML(k.notes):`<p class="muted">${c?esc(c.name)+" has not added a note yet. This page updates by itself when the note arrives.":"Assign a counsellor to get a note."}</p>`}
    ${k.notes.length&&k.status!=="completed"&&!hasPlan(k)?`<div class="actions" style="margin-top:14px"><button class="btn" data-act="addhelp" data-sid="${esc(k.sid)}">Add support plan</button></div>`:""}</section>
   ${k.log&&k.log.length?`<section><h2 style="margin-bottom:8px">Case history</h2><ul style="list-style:none;margin:0;padding:0">${k.log.slice().reverse().map(e=>`<li style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(e.t)}</b> <small class="muted">${esc(e.d)}</small><br><span class="muted" style="white-space:pre-line">${esc(String(e.x).replace(/(met the student on [\d-]+\.) /,"$1\n"))}</span></li>`).join("")}</ul></section>`:""}`}
+// PAGE 5 - INTERVENTION CENTRE: the support-plan wizard on top and the Tracked cases table below.
 function pageInterv(){
   const list=K.slice().sort((a,b)=>b.opened.localeCompare(a.opened)||b.id.localeCompare(a.id));
   if(st.openCase){const k=K.find(x=>x.id===st.openCase);if(k)return caseDetail(k);st.openCase=null}
@@ -762,7 +886,9 @@ function pageInterv(){
   <section id="track"><div class="sech"><h2>Tracked cases</h2></div>
    ${list.length?`<div class="tg"><div class="tw" id="cases" style="max-height:640px;overflow-y:auto"><table><thead><tr><th>Case</th><th>Student</th><th>Counsellor</th><th>Status</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div></div>`:'<div class="empty">No cases are being tracked. Cases appear here after you assign a counsellor.</div>'}</section>`}
 /* ================= predictions ================= */
+// SERVER CONNECTION. Everything saved or predicted goes through api() below. Nothing here stores data in the browser.
 const API_BASE="/api",LOGIN_PAGE="../index.html";
+// The ONLY function that calls the server: GET if no body, POST with JSON otherwise; cookies included. 401 -> back to the sign-in page; other errors -> readable message.
 async function api(path,body){
   const r=await fetch(API_BASE+path,{method:body?"POST":"GET",credentials:"include",headers:Object.assign({Accept:"application/json"},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
   let j={};try{j=await r.json()}catch(e){}
@@ -770,6 +896,7 @@ async function api(path,body){
   if(!r.ok)throw new Error(j.message||j.error||"Something went wrong. Please try again.");
   return j}
 /* the prediction model runs on the server; the answer is saved there and shown here */
+// Run the model: sends student ids to POST /api/students/predict, 25 at a time, and merges the answers into the page. Reports how many worked and why others failed (e.g. missing inputs).
 async function remotePredict(ids,progress){
   let n=0,fail=0,msg="";
   for(let i=0;i<ids.length;i+=25){const part=ids.slice(i,i+25);
@@ -783,7 +910,9 @@ async function remotePredict(ids,progress){
 /* The AI runs on the server (Gemini). It is never given a student's name, ID, email, marks or risk result: only the subjects to clear and the reasons
    you tick, your study-hour and remedial choices, the college days and hours and, for scholarships, the college's state. With no AI key the server
    still writes the plan from its standard template, using the same choices. */
+// The headings the AI must use for each plan type.
 const HEADS={acad:["Academic goals","Weekly learning targets","Self-assessment and checkpoints"],time:["General study timetable (after college hours)"]};
+// Ask the server for an AI-written plan (POST /api/drafts). If the AI is off or fails, the standard text in 'base' is used. The server never gives the AI any student identity or marks.
 async function aiDraft(s,w,base){
   const want=w.types.filter(x=>x==="acad"||x==="time"||x==="schol");
   if(!want.length)return{secs:base,src:"template"};
@@ -800,6 +929,8 @@ async function aiDraft(s,w,base){
     }catch(e){}}
   return used?{secs,src:"ai"}:{secs,src:"template"}}
 /* ================= events ================= */
+// ALL BUTTON CLICKS are handled here. Every button has data-act="name"; the switch below runs the matching 'case'.
+// Examples: predict / predictAll (run the model), gen (make a draft), toEmail / sendEmail (POST /api/cases/plan), assignPick (assign counsellor), resolve, logout.
 document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(!t||t.tagName==="INPUT"||t.tagName==="TEXTAREA")return;const a=t.dataset.act,d=t.dataset,w=st.wiz,again=()=>render();
   switch(a){
    case"nav":go(d.r);break;
@@ -813,16 +944,21 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(
    case"more":st.limit+=15;$("#dir").innerHTML=dirTable();break;
    case"clearF":st.f={fee:"all",cs:"all"};st.scope.status="all";st.q="";st.limit=15;again();break;
    case"dtab":st.dtab=d.v;$("#dana").innerHTML=danaHTML();break;
+   // Run the model for ONE student.
    case"predict":{if(st.predicting)break;st.predicting=d.id;again();remotePredict([d.id]).then(r=>{st.predicting=null;again();toast(r.n?"Student prediction is ready.":r.msg)});break}
+   // Run the model for every not-yet-evaluated student of the open branch.
    case"predictAll":{if(st.busyAll)break;const ids=scopeList().filter(s=>!s.predicted).map(s=>s.id);if(!ids.length){toast("Every student here has already been evaluated.");break}
      st.busyAll=true;st.prog={n:0,tot:ids.length};again();remotePredict(ids,(n,tot)=>{st.prog={n,tot};const b=document.getElementById("predProg");if(b)b.textContent=`${n} of ${tot} evaluated`}).then(r=>{st.busyAll=false;st.prog=null;again();toast(r.n?`${r.n} student${r.n===1?"":"s"} evaluated.`+(r.fail?` ${r.fail} could not be evaluated. ${r.msg}`:""):r.msg)});break}
+   // Start the support-plan wizard for this student.
    case"makePlan":resetWiz({step:2,sid:d.id});go("interventions");break;
    /* setup + upload */
    case"freshAsk":st.fresh.ask=true;rerenderSetup();break;
    case"freshNo":st.fresh.ask=false;rerenderSetup();break;
+   // 'Start fresh' only changes what THIS browser shows (it empties the page so a new file can be imported). It does NOT delete anything saved in the database.
    case"freshYes":if(!DEMO)DEMO={S:JSON.parse(JSON.stringify(S)),C:JSON.parse(JSON.stringify(C)),K:JSON.parse(JSON.stringify(K)),SETUP:JSON.parse(JSON.stringify(SETUP))};
      S=[];K=[];C=[];SETUP={college:"",year:"",days:[],start:"",end:"",branches:[]};Object.assign(st,{up:null,upDone:null});st.scope={branch:null,status:"all"};st.fresh={ask:false,form:newForm(),mode:"fresh"};resetWiz();render();document.getElementById("setup").scrollIntoView({behavior:"smooth"});break;
    case"backDemo":S=JSON.parse(JSON.stringify(DEMO.S));C=JSON.parse(JSON.stringify(DEMO.C));K=JSON.parse(JSON.stringify(DEMO.K));SETUP=JSON.parse(JSON.stringify(DEMO.SETUP));st.fresh={ask:false,form:null,mode:"demo"};st.up=null;st.upDone=null;st.scope={branch:null,status:"all"};resetWiz();render();break;
+   // Validate the set-up form (college name, working days, branch short names unique) and store it in the page.
    case"saveSetup":{readForm();const F=st.fresh.form,codes=F.br.map(b=>b.code);
      if(!F.college.trim())return toast("Please enter the college name.");if(!F.days.length)return toast("Choose at least one working day.");
      if(codes.some(c=>!c))return toast("Give every branch a short name, for example ECE.");if(new Set(codes).size!==codes.length)return toast("Two branches have the same short name.");
@@ -834,6 +970,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(
    case"addBranch":{const rows=st.up.rows.slice(1),bi=st.up.map.branch,si=st.up.map.section,secs=[...new Set(rows.filter(r=>String(r[bi]).trim().toUpperCase()===d.b).map(r=>String(r[si]).trim().toUpperCase()).filter(Boolean))].sort();
      SETUP.branches.push({code:d.b,name:d.b,sections:secs.length?secs:["A"]});makeCountsFix();rerenderSetup();toast(`${d.b} added to your setup with sections ${(secs.length?secs:["A"]).join(", ")}.`);break}
    case"addSection":{const b=brOf(d.b);b.sections.push(d.s);b.sections.sort();rerenderSetup();toast(`Section ${d.s} added to ${d.b}.`);break}
+   // Import the checked student rows (see doImport).
    case"import":doImport();break;
    /* wizard */
    case"hback":history.back();break;
@@ -843,8 +980,11 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(
    case"closecase":st.openCase=null;again();break;
    case"addhelp":st.openCase=null;resetWiz({step:4,sid:d.sid});wizPush();again();scrollTo(0,0);break;
    case"step":w.step=+d.n;wizPush();again();break;
+   // Generate the draft: first the standard text, then ask the server's AI (aiDraft); the staff can edit it before it is sent.
    case"gen":{w.busy=true;w.step=5;w.src=null;const tok=w.tok=Date.now(),s=byId(w.sid);again();(async()=>{const base=buildDraftMulti(s,w.types,w.region);const r=await aiDraft(s,w,base);if(w.tok!==tok)return;w.busy=false;w.secs=r.secs;w.src=r.src;w.step=6;again()})();break}
+   // Build the email text from the plan.
    case"toEmail":{w.email=buildEmail(byId(w.sid),w);w.err=null;w.step=7;wizPush();again();break}
+   // SEND: POST /api/cases/plan. The server emails the student (using the address saved for that student), saves the plan and opens the case. If it fails, the error is shown and nothing is saved.
    case"sendEmail":{if(w.sending)return;w.sending=true;w.err=null;again();setTimeout(async()=>{
       const s=byId(w.sid),T=wizTypes(w).map(x=>x.t);
       try{const j=await api("/cases/plan",{student_id:s.id,types:T,sections:w.secs,source:w.src||"template",sent_to:w.email.to,subject:w.email.subject,body:w.email.body});
@@ -853,7 +993,9 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(
         setTimeout(()=>{const bar=document.getElementById("sentBar");if(bar)bar.style.opacity="0"},4650);
         setTimeout(()=>{if(st.wiz.sent===sentRef){resetWiz();render()}},5000)}
       catch(e){w.sending=false;w.err=e.message;again()}},900);break}
+   // Assign the chosen counsellor (see assignCase).
    case"assignPick":{assignCase(w.sid,d.cid).then(r=>{if(typeof r==="string")return toast(r);backToCases("Counsellor assigned. The case is now in Tracked cases.")});break}
+   // Close the case through counselling alone (POST /api/cases/<id>/resolve).
    case"resolve":{const k=activeCase(w.sid);if(!k)return toast("No open case for this student.");api("/cases/"+k.id+"/resolve",{}).then(j=>{upsertCase(j.case);backToCases("Case marked as completed.")}).catch(e=>toast(e.message));break}
    case"newPlan":st.openCase=null;resetWiz();again();break;
    /* counsellors */
@@ -861,9 +1003,12 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-act]");if(
    case"cprofile":openModal({type:"profile",id:d.id});break;
    case"mclose":closeModal();break;
    case"csave":saveCons();break;
+   // Sign out on the server, then go to the sign-in page.
    case"logout":api("/auth/logout",{}).finally(()=>location.replace(LOGIN_PAGE));break
   }});
+// After adding a branch from an upload, make sure it has counsellors.
 function makeCountsFix(){if(!C.length)makeCounsellors();else{const b=SETUP.branches[SETUP.branches.length-1];for(let k=0;k<2;k++)C.push(mkC({id:nextCId(),name:freeName(),dept:b.code,max:15,avail:"Mon-Fri 10:00-16:00"}))}}
+// Changes of tick-boxes, dropdowns and the file sheet picker.
 document.addEventListener("change",e=>{const t=e.target,w=st.wiz;
   if(t.dataset.act==="type"){if(t.value==="none")w.types=t.checked?["none"]:[];else{w.types=w.types.filter(x=>x!=="none");const i=w.types.indexOf(t.value);if(i<0)w.types.push(t.value);else w.types.splice(i,1)}render()}
   if(t.dataset.act==="usenote")w.useNote=t.checked;
@@ -879,15 +1024,18 @@ document.addEventListener("change",e=>{const t=e.target,w=st.wiz;
   if(t.id==="sheet"){const u=st.up;u.sheet=t.value;u.rows=XLSX.utils.sheet_to_json(u.wb.Sheets[t.value],{header:1,defval:""});u.map=autoMap(u.rows[0]||[]);rerenderSetup()}
   if(t.id==="fn"){readForm();const F=st.fresh.form,n=Math.max(1,Math.min(12,+t.value||1));while(F.br.length<n)F.br.push({code:"",name:"",ns:2});F.br.length=n;F.n=n;rerenderSetup()}
   if(t.classList.contains("fbs")){readForm();rerenderSetup()}});
+// Typing in the search boxes and in the editable draft/email text.
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="q"){st.q=t.value;st.limit=15;$("#dir").innerHTML=dirTable()}
   if(t.id==="wq"){st.wiz.q=t.value;$("#wlist").innerHTML=wizList(t.value)}
   if(t.id==="esub")st.wiz.email.subject=t.value;if(t.id==="ebody")st.wiz.email.body=t.value;
   if(t.dataset.sec!=null)st.wiz.secs[+t.dataset.sec].t=t.value;
 });
+// Escape closes the pop-up; Enter/Space opens a counsellor card.
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&st.modal)closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".cc")){e.preventDefault();e.target.click()}});
 document.addEventListener("click",e=>{if(e.target.id==="modal")closeModal()});
 /* ================= start ================= */
+// START-UP: load everything the dashboard needs from the server in one call (GET /api/state): students with predictions, counsellors, cases, college settings. Then draw the page.
 api("/state").then(j=>{S=j.students;C=j.counsellors.map(mkC);
   K=j.cases;     /* cases, goals, notes and the timeline are all saved in the database */
   TODAY=j.today;SETUP=j.setup;
@@ -898,6 +1046,7 @@ api("/state").then(j=>{S=j.students;C=j.counsellors.map(mkC);
    Counsellors add notes and update their follow-up sessions from their own page. Every 30 seconds (and when this tab is shown again)
    the dashboard asks the backend for the cases and redraws ONLY IF something changed, and only when nothing is being typed or open. */
 (function(){
+  // Auto-refresh of cases every 30 seconds (and when the tab is shown again) so notes and sessions written by counsellors appear without reloading. It redraws only if something changed and nobody is typing.
   let busy=false;
   async function refreshCases(){
     if(busy||document.hidden||!K||st.modal) return;

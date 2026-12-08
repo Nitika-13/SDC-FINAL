@@ -3,17 +3,22 @@ The four real email addresses belong to the team members, who agreed to receive 
 Run:  python tests/make_demo_data.py <output folder> ["College Name"]
 25 students in every section. Student emails look like firstnamelastname@gmail.com; counsellor emails use the college name given here
 (firstnamelastname@collegename.edu). No dots, no spaces."""
+# TEST HELPER (not part of the website). Generates the demo student and counsellor files used to try the website. Everything is MADE UP (except the team's own emails, with their agreement).
 import random, re, sys, csv, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 for cand in (os.path.join(HERE, "..", "..", "model_service"), "/mnt/user-data/outputs/DRIVA_complete_project/model_api"):
     if os.path.isfile(os.path.join(cand, "engine.py")):
         sys.path.insert(0, cand); break
+# It runs the REAL prediction engine from model_service so the demo students get realistic marks that match a risk level.
 import engine
+# Fixed seed: running it again gives the same demo data.
 random.seed(2026)
 OUT = sys.argv[1]
 COLLEGE = sys.argv[2] if len(sys.argv) > 2 else "Sunrise College"
 DOMAIN = re.sub(r"[^a-z0-9]", "", COLLEGE.lower()) + ".edu"
+# 25 students per section.
 PER_SECTION = 25
+# Make a unique email like firstnamelastname@collegename.edu (adds a number if the same name appears twice).
 def make_mail(name, taken, domain=None):
     domain = domain or DOMAIN
     base = re.sub(r"[^a-z]", "", re.sub(r"^(prof|dr)\.?\s+", "", name.lower()))
@@ -21,7 +26,9 @@ def make_mail(name, taken, domain=None):
     while m in taken:
         n += 1; m = f"{base}{n}@{domain}"
     taken.add(m); return m
+# Branches and their sections used in the demo.
 DEPTS = [("CSE", ["A", "B"]), ("CSM", ["A", "B"]), ("ECE", ["A", "B"]), ("IT", ["A"])]
+# Made-up subject names per branch (used for 'subjects still to clear').
 SUBJ = {
  "CSE": ["Data Structures", "Discrete Mathematics", "Operating Systems", "Database Management Systems", "Computer Networks", "Design and Analysis of Algorithms", "Object Oriented Programming", "Software Engineering"],
  "CSM": ["Machine Learning", "Probability and Statistics", "Data Structures", "Linear Algebra", "Python Programming", "Artificial Intelligence", "Database Management Systems", "Data Mining"],
@@ -31,9 +38,11 @@ COMMON = ["Engineering Mathematics", "Engineering Physics", "Engineering Chemist
 FIRST_M = "Aarav Arjun Rohan Karthik Vikram Sai Rahul Aditya Manish Pranav Harsha Nikhil Varun Teja Ishaan Kiran Naveen Sandeep Rakesh Dev Yash Mohan Abhinav Srinivas Tarun Ritesh Akhil Vamsi Chaitanya".split()
 FIRST_F = "Ananya Priya Sneha Divya Meera Lakshmi Pooja Kavya Swathi Anjali Isha Neha Shreya Bhavana Tanvi Riya Sowmya Pallavi Keerthi Deepika Manasa Sanjana Varsha Aishwarya Mounika Sahithi Rohini Jyothi Namrata Sirisha".split()
 LAST = "Sharma Reddy Kumar Rao Naidu Verma Gupta Singh Patel Iyer Nair Mehta Joshi Das Menon Pillai Chowdary Yadav Shetty Bhat Kulkarni Desai Agarwal Mishra Prasad Varma Goud Raju Babu Murthy".split()
+# One real team member per branch, so demo emails can actually be received during the presentation.
 REAL = {"CSE": ("Charvee Gaddi", "gcharvee0@gmail.com"), "ECE": ("Nitika Vaspula", "nitika030508@gmail.com"),
         "CSM": ("Ananya Reddy", "ananya.reddy0503@gmail.com"), "IT": ("Harshini Purthala", "purthalaharshini@gmail.com")}
 
+# Convert one student row into the JSON the model service expects.
 def body(r):
     d = {"previous_qualification_percent": r["prevQ"], "admission_percent": r["adm"], "hostel": r["hostel"], "first_generation": r["firstGen"],
          "scholarship": r["scholarship"], "fee_dues": 1 if r["fee"] == "Pending" else 0, "age_at_enrollment": r["age"], "gender": r["gender"],

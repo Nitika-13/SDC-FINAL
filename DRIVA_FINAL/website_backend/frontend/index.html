@@ -13,6 +13,8 @@
    PICTURE: large India map of lit outlines; the chosen state pops up big
    COLOUR and TYPE: deep navy, electric blue to violet glow; Plus Jakarta Sans
    LAYOUT: headline left, big map right; overlay with one vertical stats box */
+/* PAGE: the public home + sign-in / sign-up page (what you see first at the website address). */
+/* Colours are CSS variables (--bg, --ink, --sky...) so the whole look can be changed in one place. */
 :root{--bg:#030a2a;--bg2:#06113d;--ink:#eef3ff;--mute:#9fb0d9;--sky:#60a5fa;--line:rgba(96,165,250,.28)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -104,6 +106,7 @@ body.login .abox{transform:none}
 </style>
 </head>
 <body>
+<!-- HOME PAGE: wave background, top bar with Sign in / Sign up buttons, headline and the India map. -->
 <div id="page">
   <svg class="waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="wv" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity="0"/><stop offset=".5" stop-color="#60a5fa" stop-opacity=".5"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>
@@ -130,6 +133,8 @@ body.login .abox{transform:none}
   </section>
 </div>
 
+<!-- SIGN-IN / SIGN-UP POPUP. One form used for three things: admin sign in, counsellor sign in (role tabs) and admin sign up. -->
+<!-- JavaScript below switches the labels (setMode / setRole). The 'College Name' box appears only if the server says the counsellor's email exists in more than one college. -->
 <div id="auth" aria-hidden="true">
   <form class="abox" id="authForm" role="dialog" aria-modal="true" aria-labelledby="aTitle" novalidate>
     <svg class="shield" width="48" height="48" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="29" fill="#dbeafe"/><path d="M29 12 16 17v10c0 9 5.6 15.6 13 18 7.4-2.4 13-9 13-18V17z" fill="#2563eb"/><rect x="23" y="27" width="12" height="9" rx="2" fill="#fffefb"/><path d="M25.5 27v-3a3.5 3.5 0 0 1 7 0v3" stroke="#fffefb" stroke-width="2" fill="none"/></svg>
@@ -151,6 +156,7 @@ body.login .abox{transform:none}
   </form>
 </div>
 
+<!-- MAP POPUP: when a state is tapped it lifts off the map and this card shows its official statistics. -->
 <div id="focus" aria-hidden="true">
   <svg id="fsvg"><defs><radialGradient id="fFill" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#7cb6ff"/><stop offset=".6" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient></defs><path id="fpath"/></svg>
   <div class="flabel" id="flabel"></div>
@@ -159,6 +165,8 @@ body.login .abox{transform:none}
 
 <script>
 {
+// JS part 1: the interactive India map (decorative / informative). Part 2 (further down) is the login logic.
+// The numbers per state (colleges, students, school dropout rate) are real published figures; their sources are named in the lines below.
 // ---------- Official data, Ministry of Education ----------
 // [colleges, students in higher education, school dropout rate % (secondary level)]
 // Colleges: AISHE 2022-23 (All India Survey on Higher Education), Table 1A "State/UTs-wise Total Number of Institutions Registered and Responded".
@@ -167,13 +175,16 @@ body.login .abox{transform:none}
 //   This is a SCHOOL figure: no official state-wise dropout rate for colleges is published, so the card says "School Dropout Rate (Secondary)".
 const AISHE = {"Andaman and Nicobar Islands":[9,7441,5.4],"Andhra Pradesh":[2591,1840345,15.5],"Arunachal Pradesh":[44,63512,18.3],"Assam":[655,751273,17.5],"Bihar":[1175,2627891,6.9],"Chandigarh":[26,108095,2.0],"Chhattisgarh":[965,928302,15.3],"Dadra and Nagar Haveli and Daman and Diu":[19,13009,12.5],"Delhi":[196,1301761,7.5],"Goa":[63,66025,9.3],"Gujarat":[2470,1887541,16.9],"Haryana":[1123,1145562,6.6],"Himachal Pradesh":[357,323768,6.2],"Jammu and Kashmir":[330,396311,12.9],"Jharkhand":[425,900780,3.5],"Karnataka":[4524,2638364,18.3],"Kerala":[1504,1224299,4.8],"Ladakh":[6,4678,16.2],"Lakshadweep":[4,513,4.1],"Madhya Pradesh":[2582,2735249,16.8],"Maharashtra":[5390,4859130,11.5],"Manipur":[110,123006,9.1],"Meghalaya":[79,101932,17.4],"Mizoram":[40,48611,17.4],"Nagaland":[70,51306,12.1],"Odisha":[1370,1101608,15.0],"Puducherry":[88,100624,5.9],"Punjab":[1040,915946,6.2],"Rajasthan":[3889,2635417,7.7],"Sikkim":[24,33851,11.4],"Tamil Nadu":[2913,3404989,8.5],"Telangana":[2100,1671562,13.2],"Tripura":[59,102324,11.3],"Uttar Pradesh":[8310,7244953,7.0],"Uttarakhand":[513,579415,4.6],"West Bengal":[1561,2692869,20.0]};
 const ALIAS = {"Andaman and Nicobar": "Andaman and Nicobar Islands", "Arunanchal Pradesh": "Arunachal Pradesh", "NCT of Delhi": "Delhi", "Daman and Diu": "Dadra and Nagar Haveli and Daman and Diu", "Dadara and Nagar Havelli": "Dadra and Nagar Haveli and Daman and Diu"};
+// Look up the statistics for a state name (handles alternative spellings through ALIAS).
 function stats(name){ return AISHE[ALIAS[name] || name] || null; }
+// Number formatting helpers: Indian digit grouping, and 'L' (lakh) / 'Cr' (crore) for big student counts.
 const fmtNum = v => v.toLocaleString("en-IN");
 const fmtStu = v => v >= 1e7 ? (v/1e7).toFixed(2)+" Cr" : v >= 1e5 ? (v/1e5).toFixed(1)+"L" : v.toLocaleString("en-IN");
 
 const $ = id => document.getElementById(id);
 const g = $("states"), tip = $("tip"), msg = $("msg");
 const fsvg = $("fsvg"), fpath = $("fpath"), card = $("card"), flabel = $("flabel"), focusEl = $("focus");
+// Respect the user's 'reduce motion' accessibility setting (animations are skipped).
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let features = [], pathGen = null, open = false, current = null, anim = null, fromBox, toBox;
 
@@ -184,9 +195,12 @@ const icon = {
 };
 
 // ---------- load map data (Highcharts map collection via jsDelivr) ----------
+// Loads a script file from a CDN and tells us when it finished.
 function load(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+// Try each backup address in turn until one script loads (so the map still works if one CDN is down).
 async function loadFirst(list){for(const u of list){try{await load(u);return true}catch(e){}}return false}
 
+// Load the map libraries and India map data, convert the map coordinates, then draw it.
 async function init(){
   window.Highcharts = window.Highcharts || {maps:{}};
   const ok1 = await loadFirst(["https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"]);
@@ -213,6 +227,7 @@ async function init(){
   draw(); new ResizeObserver(()=>{ if(!open) draw() }).observe($("mapbox"));
 }
 
+// Draw all the states as SVG shapes; hover shows a tooltip, click opens the state card.
 function draw(){
   if(!features.length) return;
   const box = $("mapbox"), W = box.clientWidth, H = box.clientHeight;
@@ -238,6 +253,7 @@ g.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.cla
 const rectOf = el => {const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
 const flip = (a,b) => `translate3d(${a.x-b.x}px,${a.y-b.y}px,0) scale(${a.w/b.w},${a.h/b.h})`;
 
+// Animate the chosen state lifting off the map and open its statistics card.
 function openState(p){
   if(open) return;
   const f = features[+p.dataset.i], name = f.properties.name;
@@ -269,6 +285,7 @@ function openState(p){
   anim = fsvg.animate([{transform:flip(fromBox,toBox)},{transform:"translate3d(0,0,0) scale(1,1)"}],
     {duration:reduce?1:600,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
 }
+// Close the state card and animate the state back.
 function closeState(){
   if(!open) return; open = false;
   const p = current; fromBox = rectOf(p);
@@ -281,6 +298,7 @@ function closeState(){
 focusEl.addEventListener("click",e=>{ if(!card.contains(e.target)) closeState() });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeState() });
 
+// Fill the card with that state's colleges, students and school dropout rate.
 function fillCard(name){
   const st = stats(name), na = "—";
   card.innerHTML = `
@@ -298,6 +316,11 @@ function fillCard(name){
 //   Errors: any non-2xx with JSON {message:"..."} – the message is shown to the user.
 // Sign up -> setup form page.  Sign in -> dashboard directly.
 // =====================================================================
+// LOGIN SETTINGS. The page talks to the backend with these URLs:
+//   POST /api/auth/signup  -> create admin account (then go to the setup page)
+//   POST /api/auth/login   -> admin sign in (then go to the dashboard)
+//   POST /api/counsellor/login -> counsellor sign in (then go to the counsellor page)
+// The session cookie is set BY THE SERVER (httpOnly); this page never sees or stores the token.
 const AUTH = {
   PREVIEW: false,
   API_BASE: "/api",                      // e.g. "https://your-backend.example.com/api"
@@ -312,9 +335,12 @@ const AUTH = {
 
 const aForm=$("authForm"), aEmail=$("aEmail"), aPass=$("aPass"), aConf=$("aConf"), aErr=$("aErr"), aBtn=$("aBtn"),
       aTitle=$("aTitle"), aSub=$("aSub"), cRow=$("cRow"), authEl=$("auth");
+// Which form is showing: 'signin' or 'signup'.
 let mode = "signin"; // signin | signup
+// Which role is signing in: 'admin' or 'counsellor'.
 let role = "admin";  // admin | counsellor (only used when signing in)
 const roleRow=$("roleRow"), colRow=$("colRow"), aCol=$("aCol"), eLabel=$("eLabel");
+// Switch the form between Admin and Counsellor sign in (changes labels and hints).
 function setRole(r){
   role = r; showErr("");
   $("roleAdmin").classList.toggle("on", r==="admin"); $("roleAdmin").setAttribute("aria-selected", r==="admin");
@@ -338,9 +364,12 @@ document.querySelectorAll(".eye").forEach(b=>{
     i.focus({preventScroll:true});
   });
 });
+// Hide every password again (used when the popup is closed or switched).
 function resetEyes(){ document.querySelectorAll(".eye").forEach(b=>{ $(b.dataset.for).type="password"; b.classList.remove("show"); b.setAttribute("aria-label","Show password"); }); }
 
+// Show or clear the red error message under the form.
 function showErr(t){ aErr.textContent = t; aErr.classList.toggle("on", !!t); }
+// Switch between Sign In and Sign Up (sign up shows 'Confirm Password' and hides the role tabs, because new accounts are for colleges only).
 function setMode(m){
   mode = m; showErr(""); resetEyes();
   aEmail.value = ""; aPass.value = ""; aConf.value = "";
@@ -355,6 +384,7 @@ function setMode(m){
   aBtn.innerHTML     = up ? "Sign up &rarr;" : "Sign in &rarr;";
 }
 
+// The ONLY function that sends data to the server. Sends JSON with cookies included; turns server errors into readable messages (401 wrong password, 409 account exists).
 async function api(path, body){
   let res;
   try{
@@ -368,6 +398,9 @@ async function api(path, body){
   return data;
 }
 
+// WHAT HAPPENS ON SUBMIT: check email format -> check password (sign up also: at least 8 characters and both passwords match)
+// -> send to the server -> on success go to the next page (setup page after sign up, dashboard or counsellor page after sign in).
+// The server repeats every check, so these browser checks are only for quick feedback.
 aForm.addEventListener("submit", async e=>{
   e.preventDefault(); showErr("");
   const email = aEmail.value.trim().toLowerCase();
@@ -392,7 +425,9 @@ aForm.addEventListener("submit", async e=>{
   aBtn.disabled = false; aBtn.innerHTML = label;
 });
 
+// Open the popup in sign-in or sign-up mode.
 function openAuth(m){ if(open) return; setMode(m); document.body.classList.add("login"); authEl.setAttribute("aria-hidden","false"); setTimeout(()=>aEmail.focus({preventScroll:true}),50); }
+// Close the popup and clear any typed passwords.
 function closeAuth(){ document.body.classList.remove("login"); authEl.setAttribute("aria-hidden","true"); aPass.value=""; aConf.value=""; aCol.value=""; resetEyes(); }
 $("signInBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signin"); });
 $("signUpBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signup"); });

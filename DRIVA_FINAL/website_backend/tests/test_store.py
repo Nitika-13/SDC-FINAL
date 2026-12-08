@@ -38,7 +38,7 @@ def new_college(repo, cid):
 
 repo = make_store(Config({"MODEL_API_URL": "https://m.example", "REQUIRE_LOGIN": "false"}))
 tables = {r["name"] if "name" in r else list(r.values())[0] for r in sql(repo, "SELECT name FROM sqlite_master WHERE type='table'")}
-check("all 24 tables exist (21 + the 3 counsellor-portal tables)", len(tables - {"sqlite_sequence"}) == 24, tables)
+check("all 27 tables exist (21 + the 3 counsellor-portal tables + the 3 parent-chat tables)", len(tables - {"sqlite_sequence"}) == 27, tables)
 
 print("create / read / update / delete")
 t1 = new_college(repo, "COL-A")
