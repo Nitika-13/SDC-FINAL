@@ -296,10 +296,10 @@ function pcDraw(ch){
   if(ch.state==="none"){
     if(PC.state==="none") return; PC.state="none";
     el.innerHTML=`<h2>Parent chat</h2><p class="muted" style="margin:10px 0 14px">${ro?"This case is completed, so a parent chat cannot be started.":"Invite the student's parent or guardian to a private chat with you. They receive an email with a link that works once."}</p>
-      ${ro?"":`<form id="pcStart"><label class="fld"><span>Parent's email</span><input type="email" name="parent_email" required maxlength="254" placeholder="parent@example.com"></label>
+      ${ro?"":`<form id="pcStart"><p class="muted small" style="margin:0 0 10px">Parent email on file: ${ch.parent?esc(ch.parent):"none"}</p>
       <label class="fld"><span>Your first message</span><textarea name="message" required maxlength="1000" rows="3" placeholder="Introduce yourself and say why you would like to talk. Please do not include marks or risk scores."></textarea></label>
       <label class="ck"><input type="checkbox" name="consent"> <span>The student has agreed that the college may contact their parent or guardian.</span></label>
-      <button class="btn sage" type="submit">Send invitation</button></form>`}`;
+      <button class="btn sage" type="submit"${ch.parent?"":" disabled"}>Send invitation</button></form>`}`;
     return;
   }
   const key=ch.state+(ro?"-ro":"");
@@ -323,7 +323,7 @@ document.addEventListener("submit",async e=>{
   try{
     if(f.id==="pcStart"){
       if(!f.consent.checked){ toast("Please confirm that the student has agreed.",1); return; }
-      const j=await api(base+"/start",{parent_email:f.parent_email.value.trim(),message:f.message.value.trim(),consent:true});
+      const j=await api(base+"/start",{message:f.message.value.trim(),consent:true});
       PC.state=null; pcDraw(j.chat); pcShowLink(j); toast(j.emailed?"Invitation sent.":"Chat created. Email is not set up.");
     } else {
       const text=f.text.value.trim(); if(!text){ return; }

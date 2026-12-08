@@ -39,7 +39,8 @@ OPT = [("email", "Email", ["email", "emailid", "mail"]),
        ("special_needs", "Special educational need (yes / no)", ["specialneeds", "specialeducationalneeds", "disability"]),
        ("international", "International student (yes / no)", ["international", "internationalstudent"]),
        ("mother_occupation", "Mother's occupation group", ["motheroccupation", "mothersoccupation"]),
-       ("father_occupation", "Father's occupation group", ["fatheroccupation", "fathersoccupation"])]
+       ("father_occupation", "Father's occupation group", ["fatheroccupation", "fathersoccupation"]),
+       ("parent_email", "Parent or guardian email", ["parentemail", "parentsemail", "guardianemail", "parentmail"])]
 # List of required keys.
 REQ_KEYS = [r[0] for r in REQ]
 ALL = REQ + OPT
@@ -239,6 +240,12 @@ def check(df, mapping, setup, existing_ids):
                     opt[key] = OCC[NORM(raw)]
                 else:
                     res["notes"].append(f"Row {ix + 2}: {key.replace('_', ' ')} \"{raw}\" is not one of the model's groups, so it was left blank.")
+        pe = g(row, "parent_email") if m["parent_email"] != "" else ""
+        if pe:
+            if re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", pe) and len(pe) <= 254:
+                opt["parent_email"] = pe
+            else:
+                errs.append("parent email is not a valid email address")
         # Any error -> the row goes to 'bad' with its Excel row number; 'setup_only' means the ONLY problem is a branch/section missing from the setup (the admin can add it and re-check).
         if errs:
             res["bad"].append({"row": ix + 2, "errors": errs, "setup_only": setup_only})

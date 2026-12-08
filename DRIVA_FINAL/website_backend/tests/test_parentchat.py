@@ -27,7 +27,8 @@ class TestHasher:
 def students(prefix, domain, n=4):
     return [{"id": f"{prefix}{i:03d}", "name": f"Student {prefix}{i}", "email": f"{prefix.lower()}{i}@{domain}", "branch": "CSE", "section": "A", "age": 18,
              "gender": "female", "hostel": 1, "firstGen": 0, "scholarship": 1, "fee": "Paid", "prevQ": 80, "adm": 70,
-             "sems": [{"semester": 1, "registered": 8, "passed": 4, "sgpa": 6.2}, {"semester": 2, "registered": 8, "passed": 5, "sgpa": 6.0}]} for i in range(1, n + 1)]
+             "sems": [{"semester": 1, "registered": 8, "passed": 4, "sgpa": 6.2}, {"semester": 2, "registered": 8, "passed": 5, "sgpa": 6.0}],
+             "parentEmail": {1: "Parent.One@Example.com", 3: "two@example.com"}.get(i)} for i in range(1, n + 1)]
 
 def cons():
     mk = lambda i, name, email, st: {"id": i, "name": name, "email": email, "dept": "CSE", "max": 10, "cur": 0, "days": "Mon-Fri", "workingDays": ["Mon", "Tue", "Wed", "Thu", "Fri"],
@@ -78,14 +79,15 @@ def case_id_of(sid):
 N1, N2 = login("nitikavaspula@edu.in"), login("ravi@edu.in")
 c1, c2 = case_id_of("S001"), case_id_of("S002")
 base = f"/api/counsellor/cases/{c1}/parent-chat"
-START = {"parent_email": "Parent.One@Example.com", "consent": True, "message": "Hello, I am your child's counsellor. Please look at the plan with them."}
+START = {"parent_email": "typed.by.counsellor@example.com", "consent": True, "message": "Hello, I am your child's counsellor. Please look at the plan with them."}
 
 print("starting a chat")
 check("no chat yet -> state none", N1.get(base).json()["chat"]["state"] == "none")
 check("not signed in -> 401", TestClient(app).get(base).status_code == 401)
 check("another counsellor's case -> 404", N2.get(base).status_code == 404 and N2.post(base + "/start", json=START).status_code == 404)
 check("admin cookie cannot use it", A.get(base).status_code == 401)
-check("bad parent email -> 400", N1.post(base + "/start", json={**START, "parent_email": "nope"}).status_code == 400)
+check("no parent email on file for the student -> 400", N2.post(f"/api/counsellor/cases/{c2}/parent-chat/start", json=START).status_code == 400)
+check("card state shows the masked email on file, not the typed one", N1.get(base).json()["chat"]["parent"] == "p***@example.com")
 check("no consent -> 400", N1.post(base + "/start", json={**START, "consent": False}).status_code == 400)
 check("consent must be the value true, not text -> 400", N1.post(base + "/start", json={**START, "consent": "yes"}).status_code == 400)
 check("empty message -> 400", N1.post(base + "/start", json={**START, "message": "  "}).status_code == 400)
@@ -99,7 +101,7 @@ FAIL_MAIL[0] = False
 r = N1.post(base + "/start", json=START)
 check("start ok, emailed", r.status_code == 200 and r.json()["emailed"] is True and r.json()["chat"]["state"] == "invited", r.text)
 check("no link is returned when the email was sent", "inviteLink" not in r.json())
-check("one email sent to the typed address (lower case)", len(SENT) == 1 and SENT[0]["to"][0]["email"] == "parent.one@example.com", SENT)
+check("one email sent to the address from the student file, not a typed one (lower case)", len(SENT) == 1 and SENT[0]["to"][0]["email"] == "parent.one@example.com", SENT)
 mail = SENT[0]["textContent"]
 check("email has the link and the counsellor/student names", "/parent-chat.html#t=" in mail and "Nitika Vaspula" in mail and "Student S1" in mail, mail)
 check("email does not contain the first message, marks or risk", "Please look at the plan" not in mail and "risk" not in mail.lower() and "sgpa" not in mail.lower())
@@ -161,7 +163,7 @@ sec = [{"h": "Goals", "t": "- x"}]
 A.post("/api/cases/plan", json={"student_id": "S003", "types": ["Academic Improvement Plan"], "sections": sec})
 A.post("/api/cases/assign", json={"student_id": "S003", "counsellor_id": "C001"})
 c3 = case_id_of("S003")
-r = N1.post(f"/api/counsellor/cases/{c3}/parent-chat/start", json={**START, "parent_email": "two@example.com"})
+r = N1.post(f"/api/counsellor/cases/{c3}/parent-chat/start", json=START)
 tok2 = SENT[-1]["textContent"].split("#t=")[1].split()[0]
 P2 = TestClient(app); P2.post("/api/parent/accept", json={"token": tok2})
 check("second parent sees only their own conversation", P2.get("/api/parent/chat").json()["chat"]["student"] == "Student S3" and all("spam" not in m["text"] for m in P2.get("/api/parent/chat").json()["chat"]["messages"]))
@@ -206,6 +208,19 @@ NN = TestClient(app2); NN.post("/api/counsellor/login", json={"email": "nitikava
 cc = next(k["id"] for k in A2.get("/api/state").json()["cases"] if k["sid"] == "S001")
 r = NN.post(f"/api/counsellor/cases/{cc}/parent-chat/start", json=START)
 check("not configured: chat created, emailed false, link returned", r.status_code == 200 and r.json()["emailed"] is False and "/parent-chat.html#t=" in r.json().get("inviteLink", ""), r.text)
+
+print("parent email from the student file (upload and update)")
+import io
+csv = "ID,Name,Email,Branch,Section,Semester 1 Registered,Semester 1 Passed,Semester 1 SGPA,Semester 2 Registered,Semester 2 Passed,Semester 2 SGPA,Parent Email\nS002,Student S2,s2@a.test,CSE,A,8,5,6.5,8,6,6.4,Later.Parent@Example.com\nS099,New Kid,s99@a.test,CSE,A,8,5,6.5,8,6,6.4,bad-address\n".encode()
+ins = A.post("/api/upload/inspect", files={"file": ("f.csv", csv)}, data={"mapping": "{}", "sheet": ""})
+mp = ins.json()["map"]
+check("the Parent Email column is recognised by its header", mp.get("parent_email") == 11, mp)
+r = A.post("/api/upload/check", files={"file": ("f.csv", csv)}, data={"mapping": json.dumps(mp), "sheet": ""})
+check("upload check accepts the parent email column; a bad address is a row error", r.status_code == 200 and r.json()["ok_count"] == 1 and r.json()["bad_count"] == 1, r.text[:300])
+r = A.post("/api/upload/import", files={"file": ("f.csv", csv)}, data={"mapping": json.dumps(mp), "sheet": ""})
+check("import updates the existing student", r.status_code == 200, r.text[:300])
+r = N2.post(f"/api/counsellor/cases/{c2}/parent-chat/start", json=START)
+check("after the upload the counsellor can invite that parent without typing the email", r.status_code == 200 and SENT[-1]["to"][0]["email"] == "later.parent@example.com", r.text[:300])
 
 print(f"\n{OK} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

@@ -157,7 +157,8 @@ const STU = [
   ["s2_registered",["s2registered"],"Semester 2: subjects registered","Whole number, 0 or more","8"],
   ["s2_passed",["s2passed"],"Semester 2: subjects passed","Whole number, not more than registered","8"],
   ["s2_sgpa",["s2sgpa"],"Semester 2: SGPA","Number, 0–10","7.9"],
-  ["failedSubjects",["failedsubjects","failedsubject","subjectstoclear"],"Subjects still to clear (optional column)","Names separated by semicolons; can be empty","Data Structures; DBMS",true]];
+  ["failedSubjects",["failedsubjects","failedsubject","subjectstoclear"],"Subjects still to clear (optional column)","Names separated by semicolons; can be empty","Data Structures; DBMS",true],
+  ["parentEmail",["parentemail","parentsemail","guardianemail"],"Parent or guardian email (optional column)","Valid email address; can be empty","parent@example.com",true]];
 // Description of the COUNSELLOR file columns.
 const CNS = [
   ["id",["id","counsellorid","counselorid"],"Unique counsellor ID","Text, no repeats","C001"],
@@ -314,6 +315,7 @@ function checkStudents(){
     ["hostel","firstGen","scholarship"].forEach(k=>{const v=g(k); if(v==="") e(k,`${k} is missing. Use 1 for yes or 0 for no.`); else if(v!=="0"&&v!=="1") e(k,`${k} "${v}" should be 1 (yes) or 0 (no).`)});
     const fee=g("fee"), feeN=fee.toLowerCase(); if(!fee) e("fee","Fee status is missing."); else if(!["paid","pending"].includes(feeN)) e("fee",`Fee status "${fee}" should be Paid or Pending.`);
     ["prevQ","adm"].forEach(k=>{const v=g(k); if(v==="") e(k,`${k==="prevQ"?"Previous qualification %":"Admission %"} is missing.`); else if(!isNum(v)||+v<0||+v>100) e(k,`"${v}" should be a number between 0 and 100.`)});
+    const pe=g("parentEmail"); if(pe && !EMAIL.test(pe)) e("parentEmail",`"${pe}" is not a valid parent email address.`);
     const sems=[];
     [1,2].forEach(n=>{const rg=g(`s${n}_registered`),ps=g(`s${n}_passed`),sg=g(`s${n}_sgpa`); let good=true;
       if(rg===""){e(`s${n}_registered`,`Semester ${n} subjects registered is missing.`);good=false}
@@ -326,7 +328,7 @@ function checkStudents(){
       if(good) sems.push({semester:n,registered:+rg,passed:+ps,sgpa:+sg});
     });
     data.push({id,name,email,branch:bc,section:sec,age:+age,gender:gen,hostel:+g("hostel"),firstGen:+g("firstGen"),scholarship:+g("scholarship"),
-      fee:feeN==="paid"?"Paid":"Pending",prevQ:+g("prevQ"),adm:+g("adm"),sems,failedSubjects:g("failedSubjects")});
+      fee:feeN==="paid"?"Paid":"Pending",prevQ:+g("prevQ"),adm:+g("adm"),sems,failedSubjects:g("failedSubjects"),parentEmail:pe});
   });
   if(!data.length && !out.length) out.push({msg:"The student file has no data rows under the header row."});
   return {errs:out,data};

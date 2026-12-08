@@ -93,7 +93,7 @@ class ParentChat:
     def _counsellor_view(self, case_id):
         v = self.db.chat_for_case(case_id)
         if not v:
-            return {"state": "none"}
+            return {"state": "none", "parent": mask_email(self.db.chat_parent_email(case_id))}
         done = v["case_status"] == "completed"
         invited = v["status"] == "invited"
         return {"state": v["status"], "parent": mask_email(v["parent_email"]), "readOnly": done, "beforeAcceptLimit": MAX_BEFORE_ACCEPT if invited else None,
@@ -107,9 +107,10 @@ class ParentChat:
     def c_start(self, ctx):
         case_id, r = self._mine(ctx)
         b = ctx.body if isinstance(ctx.body, dict) else {}
-        email = norm_email(b.get("parent_email"))
+        # The parent's email comes from the student file, so the counsellor does not type it.
+        email = norm_email(self.db.chat_parent_email(case_id))
         if not email or not EMAIL.match(email) or len(email) > 254:
-            raise Fail(400, "Enter a valid email address for the parent.")
+            raise Fail(400, "No parent email is on file for this student. The college must add it in the student file.")
         if b.get("consent") is not True:
             raise Fail(400, "Please confirm that the student has agreed to the college contacting their parent.")
         first = self._text(b.get("message"))

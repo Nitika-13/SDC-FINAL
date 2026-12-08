@@ -1,441 +1,368 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Student Dropout Prediction</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23202c3a%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%209.5l9-4.5%209%204.5-9%204.5-9-4.5z%22/%3E%3Cpath%20d%3D%22M6.5%2012v3.8c0%201.3%202.4%202.5%205.5%202.5s5.5-1.2%205.5-2.5V12%22/%3E%3Cpath%20d%3D%22M21%209.5v5%22/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
-<style>
-/* VOICE: calm, hopeful, institutional – the user's own DRIVA mock-up
-   IDEA: a glowing night map; tap a state and it lifts off the page
-   PICTURE: large India map of lit outlines; the chosen state pops up big
-   COLOUR and TYPE: deep navy, electric blue to violet glow; Plus Jakarta Sans
-   LAYOUT: headline left, big map right; overlay with one vertical stats box */
-/* PAGE: the public home + sign-in / sign-up page (what you see first at the website address). */
-/* Colours are CSS variables (--bg, --ink, --sky...) so the whole look can be changed in one place. */
-:root{--bg:#030a2a;--bg2:#06113d;--ink:#eef3ff;--mute:#9fb0d9;--sky:#60a5fa;--line:rgba(96,165,250,.28)}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#f7f6f2;color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit;cursor:pointer}
-#page{min-height:100vh;position:relative;overflow:hidden;will-change:filter;transition:filter .4s ease;
-  background:#f7f6f2}
-body.focus #page,body.login #page{filter:blur(8px) brightness(.5);transform:scale(1.06)}   /* scaled up so the blurred edge falls outside the screen: no light-blue glow at the corners */
-body.focus,body.login{overflow:hidden}
-.waves{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
-.brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:#1e3a8a;font-weight:700;font-size:16px}
-.brand .cap{flex:none}
-nav{position:relative;z-index:2;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:22px max(4vw,16px)}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.02em}
-.login{border:0;border-radius:999px;padding:11px 20px;font-weight:600;font-size:14px;color:#0b1650;background:linear-gradient(90deg,#93c5fd,#a5b4fc);box-shadow:0 0 24px #60a5fa66}
-.login:hover{filter:brightness(1.08)}
-.login:focus{outline:none}
-.navbtns{display:flex;gap:10px}
-.login.ghost{background:transparent;color:#1e3a8a;border:1.5px solid #93c5fd;box-shadow:none}
-.login.ghost:hover{background:#dbeafe55}
-.hero{position:relative;z-index:1;color:#06113d;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:center;gap:16px;padding:0 max(3vw,16px) 16px max(4vw,16px);min-height:calc(100vh - 84px)}
-h1{font-size:clamp(34px,4.3vw,56px);line-height:1.08;margin:0 0 22px;font-weight:800;text-wrap:balance}
-h1 span{background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.rule{width:76px;height:3px;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#a78bfa);margin-bottom:22px}
-.lede{color:#2b3a66;font-size:clamp(16px,1.4vw,19px);max-width:30ch;margin:0 0 26px}
-.hint{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:#1e3a8a}
-.hint i{width:8px;height:8px;border-radius:50%;background:var(--sky);box-shadow:0 0 10px var(--sky);animation:pulse 1.6s infinite}
-@keyframes pulse{50%{opacity:.35}}
-#mapbox{position:relative;height:min(calc(100vh - 110px),900px)}
-#map{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#states{filter:drop-shadow(0 0 4px rgba(59,130,246,.45))}
-.st{fill:rgba(37,99,235,.22);stroke:#1d4ed8;stroke-width:.8;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;transition:fill .2s,stroke .2s}
-.st:hover,.st:focus-visible{fill:rgba(29,78,216,.6);stroke:#1e3a8a}
-.st.ghost{opacity:0}
-.msg{position:absolute;inset:0;display:grid;place-items:center;color:#2b3a66;font-size:15px;text-align:center;padding:20px}
-.tip{position:absolute;pointer-events:none;z-index:3;font-size:14px;font-weight:700;white-space:nowrap;color:#06113d;text-shadow:0 0 6px #fff,0 0 2px #fff;transform:translate(-50%,-160%);opacity:0;transition:opacity .15s}
-/* focus overlay */
-#focus{position:fixed;inset:0;z-index:20;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s;cursor:zoom-out;-webkit-tap-highlight-color:transparent}
-body.focus #focus{visibility:visible;opacity:1;transition:opacity .35s}
-#fsvg{position:fixed;left:0;top:0;width:0;height:0;overflow:visible;transform-origin:0 0;pointer-events:none;will-change:transform}
-#fsvg path{fill:url(#fFill);stroke:#e0ecff;stroke-width:.6;filter:drop-shadow(0 0 10px #3b82f6)}
-.flabel{position:fixed;z-index:21;transform:translate(-50%,-100%);text-align:center;font-weight:800;font-size:clamp(24px,3vw,36px);text-shadow:0 0 24px #1d4ed8;pointer-events:none;opacity:0;transition:opacity .3s .3s;white-space:nowrap}
-body.focus .flabel{opacity:1}
-.card{position:fixed;z-index:22;display:flex;flex-direction:column;gap:12px;width:220px;padding:14px;border-radius:18px;cursor:default;
-  background:#f7f6f2;border:1px solid #e8e6df;box-shadow:0 18px 50px #000a;
-  opacity:0;transform:translateX(24px);transition:transform .4s cubic-bezier(.2,.9,.2,1),opacity .3s}
-body.focus .card{opacity:1;transform:none;transition-delay:.25s}
-.kpi{padding:14px 16px;border-radius:12px;background:#0f2580aa;border:1px solid #3b82f633}
-.kpi .ic{color:var(--sky);display:block;margin-bottom:6px}
-.kpi b{display:block;font-size:26px;line-height:1.15;white-space:nowrap}
-.kpi small{color:var(--mute);font-size:13px}
-/* login popup – same colours and fonts as the dashboard */
-#auth{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;visibility:hidden;opacity:0;transition:opacity .3s,visibility 0s .3s}
-body.login #auth{visibility:visible;opacity:1;transition:opacity .3s}
-.abox{width:min(420px,100%);overflow:visible;background:#fffefb;color:#202c3a;border:1px solid #e8e6df;border-radius:14px;padding:22px 26px 18px;box-shadow:0 24px 60px rgba(20,28,40,.35);font-family:'DM Sans',system-ui,sans-serif;transform:translateY(16px) scale(.98);transition:transform .35s cubic-bezier(.2,.9,.2,1)}
-body.login .abox{transform:none}
-.shield{display:block;margin:0 auto 8px}
-.abox h2{font:400 28px/1.15 'DM Serif Display',Georgia,serif;margin:0;text-align:center}
-.abox .sub{color:#6c7480;font-size:14px;text-align:center;margin:4px 0 14px}
-.afld{display:block;margin-bottom:12px}
-.afld>span{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
-.inp{display:flex;align-items:center;gap:8px;border:1px solid #d6d3c8;border-radius:8px;background:#fffefb;padding:0 10px;transition:border-color .15s,box-shadow .15s}
-.inp:focus-within{border-color:#9aa1ab}
-.inp.ro{background:#f0eee7}
-.inp svg{flex:none;color:#6c7480}
-.inp input:focus{outline:none}
-.inp input{flex:1;border:0;outline:0;background:transparent;font:16px 'DM Sans',sans-serif;color:#202c3a;padding:9px 0;min-height:42px}
-.eye:focus{outline:none}
-.eye svg{display:block}.eye .on,.eye.show .off{display:none}.eye.show .on{display:block}
-.eye{border:0;background:none;padding:6px;color:#6c7480;display:grid;place-items:center;min-width:36px;min-height:36px}
-.eye:hover{color:#202c3a}
-.aerr{display:none;background:#f6e3e1;color:#a5484f;border-radius:8px;padding:9px 12px;font-size:14px;margin:2px 0 14px}
-.aerr.on{display:block}
-.abtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:8px;padding:12px 16px;font:600 16px 'DM Sans',sans-serif;min-height:46px;transition:background .15s}
-.abtn:hover{background:#1d4ed8}.abtn:disabled{opacity:.55;cursor:wait}
-.alink{display:block;margin:8px auto 0;border:0;background:none;color:#2563eb;font:600 14px 'DM Sans',sans-serif;text-decoration:underline;padding:6px}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f0eee7;border-radius:10px;padding:4px;margin:0 0 14px}
-.roles button{border:0;background:none;border-radius:7px;padding:9px 6px;font:600 14px 'DM Sans',sans-serif;color:#6c7480;transition:background .15s,color .15s}
-.roles button:hover{color:#202c3a}
-.roles button.on{background:#fffefb;color:#202c3a;box-shadow:0 1px 3px rgba(20,28,40,.15)}
-.secure{display:flex;align-items:center;justify-content:center;gap:6px;color:#6c7480;font-size:13px;margin:10px 0 0}
-@media(max-width:860px){
-  .hero{grid-template-columns:1fr;padding-top:8px}
-  #mapbox{height:min(110vw,640px)}
-  .card{flex-direction:row;width:auto;left:16px!important;right:16px;top:auto!important;bottom:20px;transform:translateY(24px)}
-  .kpi{flex:1;padding:10px}.kpi b{font-size:19px}
-}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-</style>
-</head>
-<body>
-<!-- HOME PAGE: wave background, top bar with Sign in / Sign up buttons, headline and the India map. -->
-<div id="page">
-  <svg class="waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="wv" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity="0"/><stop offset=".5" stop-color="#60a5fa" stop-opacity=".5"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>
-    <path d="M-50 120 C 300 20, 600 220, 1500 40" stroke="url(#wv)" fill="none" stroke-width="1.5"/>
-    <path d="M-50 160 C 350 60, 650 260, 1500 90" stroke="url(#wv)" fill="none" stroke-width="1"/>
-    <path d="M-50 820 C 400 700, 900 900, 1500 720" stroke="url(#wv)" fill="none" stroke-width="1.5"/>
-  </svg>
-  <nav>
-    <div class="brand"><svg class="cap" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><b>Student Dropout Prediction</b></div>
-    <div class="navbtns"><button class="login ghost" id="signInBtn" type="button">Sign in</button><button class="login" id="signUpBtn" type="button">Sign up &rarr;</button></div>
-  </nav>
-  <section class="hero">
-    <div>
-      <h1>Every Student Deserves a Chance <span>to Graduate.</span></h1>
-      <div class="rule"></div>
-      <p class="lede">Identify students who may need support, and build a brighter future together.</p>
-      <div class="hint"><i></i>Tap any state on the map to explore it</div>
-    </div>
-    <div id="mapbox">
-      <svg id="map" role="img" aria-label="Map of India by state"><g id="states"></g></svg>
-      <div class="tip" id="tip"></div>
-      <div class="msg" id="msg">Loading map…</div>
-    </div>
-  </section>
-</div>
-
-<!-- SIGN-IN / SIGN-UP POPUP. One form used for three things: admin sign in, counsellor sign in (role tabs) and admin sign up. -->
-<!-- JavaScript below switches the labels (setMode / setRole). The 'College Name' box appears only if the server says the counsellor's email exists in more than one college. -->
-<div id="auth" aria-hidden="true">
-  <form class="abox" id="authForm" role="dialog" aria-modal="true" aria-labelledby="aTitle" novalidate>
-    <svg class="shield" width="48" height="48" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="29" fill="#dbeafe"/><path d="M29 12 16 17v10c0 9 5.6 15.6 13 18 7.4-2.4 13-9 13-18V17z" fill="#2563eb"/><rect x="23" y="27" width="12" height="9" rx="2" fill="#fffefb"/><path d="M25.5 27v-3a3.5 3.5 0 0 1 7 0v3" stroke="#fffefb" stroke-width="2" fill="none"/></svg>
-    <h2 id="aTitle">Sign In</h2>
-    <p class="sub" id="aSub">Sign in to your institution workspace.</p>
-    <div class="roles" id="roleRow" role="tablist" aria-label="Sign in as"><button type="button" role="tab" id="roleAdmin" class="on" aria-selected="true">Admin</button><button type="button" role="tab" id="roleCouns" aria-selected="false">Counsellor</button></div>
-    <label class="afld"><span id="eLabel">Institution Email</span>
-      <div class="inp"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.2V17h16V7.2l-8 5.3z"/></svg>
-      <input id="aEmail" type="email" autocomplete="username" placeholder="admin@institution.edu" required></div></label>
-    <label class="afld" id="colRow" style="display:none"><span>College Name</span>
-      <div class="inp"><input id="aCol" type="text" autocomplete="organization" placeholder="Your college's name"></div></label>
-    <div class="afld"><label for="aPass" id="pLabel" style="display:block;font-weight:600;font-size:14px;margin-bottom:6px">Password</label>
-      <div class="inp"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><input id="aPass" type="password" autocomplete="current-password" placeholder="Enter your password"><button class="eye" type="button" data-for="aPass" aria-label="Show password"><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1"/></svg><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-    <div class="afld" id="cRow" style="display:none"><label for="aConf" style="display:block;font-weight:600;font-size:14px;margin-bottom:6px">Confirm Password</label>
-      <div class="inp"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><input id="aConf" type="password" autocomplete="new-password" placeholder="Confirm your password"><button class="eye" type="button" data-for="aConf" aria-label="Show password"><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1"/></svg><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-    <div class="aerr" id="aErr" role="alert"></div>
-    <button class="abtn" id="aBtn" type="submit">Sign in &rarr;</button>
-    <p class="secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>Your information is secure and encrypted</p>
-  </form>
-</div>
-
-<!-- MAP POPUP: when a state is tapped it lifts off the map and this card shows its official statistics. -->
-<div id="focus" aria-hidden="true">
-  <svg id="fsvg"><defs><radialGradient id="fFill" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#7cb6ff"/><stop offset=".6" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient></defs><path id="fpath"/></svg>
-  <div class="flabel" id="flabel"></div>
-  <aside class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="flabel"></aside>
-</div>
-
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- PAGE: the counsellor workspace. Hidden until the login check below succeeds (otherwise the counsellor is sent back to the sign-in page). -->
+<style id="authGate">html{visibility:hidden}</style>
 <script>
-{
-// JS part 1: the interactive India map (decorative / informative). Part 2 (further down) is the login logic.
-// The numbers per state (colleges, students, school dropout rate) are real published figures; their sources are named in the lines below.
-// ---------- Official data, Ministry of Education ----------
-// [colleges, students in higher education, school dropout rate % (secondary level)]
-// Colleges: AISHE 2022-23 (All India Survey on Higher Education), Table 1A "State/UTs-wise Total Number of Institutions Registered and Responded".
-// Students: AISHE 2022-23, Table 14 "State/UT-wise Estimated Enrolment", All Categories, Total (both sexes).
-// Dropout: UDISE+ 2024-25 secondary-level dropout rate, Ministry of Education, Rajya Sabha Q.2896 annexure.
-//   This is a SCHOOL figure: no official state-wise dropout rate for colleges is published, so the card says "School Dropout Rate (Secondary)".
-const AISHE = {"Andaman and Nicobar Islands":[9,7441,5.4],"Andhra Pradesh":[2591,1840345,15.5],"Arunachal Pradesh":[44,63512,18.3],"Assam":[655,751273,17.5],"Bihar":[1175,2627891,6.9],"Chandigarh":[26,108095,2.0],"Chhattisgarh":[965,928302,15.3],"Dadra and Nagar Haveli and Daman and Diu":[19,13009,12.5],"Delhi":[196,1301761,7.5],"Goa":[63,66025,9.3],"Gujarat":[2470,1887541,16.9],"Haryana":[1123,1145562,6.6],"Himachal Pradesh":[357,323768,6.2],"Jammu and Kashmir":[330,396311,12.9],"Jharkhand":[425,900780,3.5],"Karnataka":[4524,2638364,18.3],"Kerala":[1504,1224299,4.8],"Ladakh":[6,4678,16.2],"Lakshadweep":[4,513,4.1],"Madhya Pradesh":[2582,2735249,16.8],"Maharashtra":[5390,4859130,11.5],"Manipur":[110,123006,9.1],"Meghalaya":[79,101932,17.4],"Mizoram":[40,48611,17.4],"Nagaland":[70,51306,12.1],"Odisha":[1370,1101608,15.0],"Puducherry":[88,100624,5.9],"Punjab":[1040,915946,6.2],"Rajasthan":[3889,2635417,7.7],"Sikkim":[24,33851,11.4],"Tamil Nadu":[2913,3404989,8.5],"Telangana":[2100,1671562,13.2],"Tripura":[59,102324,11.3],"Uttar Pradesh":[8310,7244953,7.0],"Uttarakhand":[513,579415,4.6],"West Bengal":[1561,2692869,20.0]};
-const ALIAS = {"Andaman and Nicobar": "Andaman and Nicobar Islands", "Arunanchal Pradesh": "Arunachal Pradesh", "NCT of Delhi": "Delhi", "Daman and Diu": "Dadra and Nagar Haveli and Daman and Diu", "Dadara and Nagar Havelli": "Dadra and Nagar Haveli and Daman and Diu"};
-// Look up the statistics for a state name (handles alternative spellings through ALIAS).
-function stats(name){ return AISHE[ALIAS[name] || name] || null; }
-// Number formatting helpers: Indian digit grouping, and 'L' (lakh) / 'Cr' (crore) for big student counts.
-const fmtNum = v => v.toLocaleString("en-IN");
-const fmtStu = v => v >= 1e7 ? (v/1e7).toFixed(2)+" Cr" : v >= 1e5 ? (v/1e5).toFixed(1)+"L" : v.toLocaleString("en-IN");
-
-const $ = id => document.getElementById(id);
-const g = $("states"), tip = $("tip"), msg = $("msg");
-const fsvg = $("fsvg"), fpath = $("fpath"), card = $("card"), flabel = $("flabel"), focusEl = $("focus");
-// Respect the user's 'reduce motion' accessibility setting (animations are skipped).
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let features = [], pathGen = null, open = false, current = null, anim = null, fromBox, toBox;
-
-const icon = {
-  inst:'<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>',
-  stu:'<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zM12 19c0-2 1-3.4 2.4-4.3 4-.9 7.6 1.3 7.6 4.3z"/></svg>',
-  drop:'<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m7 8 4 4 3-2 5 6"/></svg>'
-};
-
-// ---------- load map data (Highcharts map collection via jsDelivr) ----------
-// Loads a script file from a CDN and tells us when it finished.
-function load(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-// Try each backup address in turn until one script loads (so the map still works if one CDN is down).
-async function loadFirst(list){for(const u of list){try{await load(u);return true}catch(e){}}return false}
-
-// Load the map libraries and India map data, convert the map coordinates, then draw it.
-async function init(){
-  window.Highcharts = window.Highcharts || {maps:{}};
-  const ok1 = await loadFirst(["https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"]);
-  const ok2 = await loadFirst(["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"]);
-  const ok3 = await loadFirst([
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2.3.0/countries/in/custom/in-all-disputed.js",
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/in/custom/in-all-disputed.js",
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/in/in-all.js",
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@1/countries/in/in-all.js"]);
-  const maps = (window.Highcharts && Highcharts.maps) || {};
-  const data = maps["countries/in/custom/in-all-disputed"] || maps["countries/in/in-all"] || Object.values(maps)[0];
-  if(!ok2 || !ok3 || !data){ msg.textContent = "Map data couldn't load. Check your internet connection and reload."; return; }
-  let fc = data;
-  if(data.type === "Topology"){
-    if(!ok1){ msg.textContent = "Map helper couldn't load."; return; }
-    fc = topojson.feature(data, data.objects[Object.keys(data.objects)[0]]);
-  }
-  features = fc.features.filter(f=>f.geometry && f.properties && f.properties.name);
-  const isLL = (()=>{let c=features[0].geometry.coordinates;while(Array.isArray(c[0]))c=c[0];return Math.abs(c[0])<=180&&Math.abs(c[1])<=90})();
-  const merc = ([x,y]) => [x*Math.PI/180, Math.log(Math.tan(Math.PI/4 + y*Math.PI/360))];
-  const mapC = c => typeof c[0]==="number" ? (isLL?merc(c):c) : c.map(mapC);
-  features = features.map(f=>({type:"Feature",properties:f.properties,geometry:{type:f.geometry.type,coordinates:mapC(f.geometry.coordinates)}}));
-  msg.remove();
-  draw(); new ResizeObserver(()=>{ if(!open) draw() }).observe($("mapbox"));
-}
-
-// Draw all the states as SVG shapes; hover shows a tooltip, click opens the state card.
-function draw(){
-  if(!features.length) return;
-  const box = $("mapbox"), W = box.clientWidth, H = box.clientHeight;
-  const proj = d3.geoIdentity().reflectY(true).fitExtent([[4,4],[W-4,H-4]],{type:"FeatureCollection",features});
-  pathGen = d3.geoPath(proj);
-  g.innerHTML = features.map((f,i)=>`<path class="st" data-i="${i}" tabindex="0" role="button" d="${pathGen(f)}"></path>`).join("");
-  g.querySelectorAll("path").forEach(p=>p.setAttribute("aria-label", features[+p.dataset.i].properties.name));
-}
-
-// ---------- hover label (text only) ----------
-g.addEventListener("pointermove",e=>{
-  if(e.pointerType!=="mouse") return;
-  const p = e.target.closest(".st"); if(!p){tip.style.opacity=0;return}
-  const r = $("mapbox").getBoundingClientRect();
-  tip.textContent = features[+p.dataset.i].properties.name;
-  tip.style.left = (e.clientX-r.left)+"px"; tip.style.top = (e.clientY-r.top)+"px"; tip.style.opacity = 1;
-});
-g.addEventListener("pointerleave",()=>tip.style.opacity=0);
-g.addEventListener("click",e=>{const p=e.target.closest(".st"); if(p) openState(p)});
-g.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("st")){e.preventDefault();openState(e.target)}});
-
-// ---------- the pop-out zoom (transform-only animation = GPU-smooth) ----------
-const rectOf = el => {const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
-const flip = (a,b) => `translate3d(${a.x-b.x}px,${a.y-b.y}px,0) scale(${a.w/b.w},${a.h/b.h})`;
-
-// Animate the chosen state lifting off the map and open its statistics card.
-function openState(p){
-  if(open) return;
-  const f = features[+p.dataset.i], name = f.properties.name;
-  current = p; tip.style.opacity = 0;
-  const b = pathGen.bounds(f), bw = b[1][0]-b[0][0], bh = b[1][1]-b[0][1];
-  fsvg.setAttribute("viewBox", `${b[0][0]} ${b[0][1]} ${bw} ${bh}`);
-  fpath.setAttribute("d", pathGen(f));
-  fromBox = rectOf(p);
-
-  const vw = innerWidth, vh = innerHeight, narrow = vw <= 860, cardW = 220, gap = 36;
-  const areaW = narrow ? vw*0.86 : Math.min(vw*0.55, vw - cardW - gap - 80);
-  const areaH = narrow ? vh - 260 : vh*0.68;
-  const s = Math.min(areaW/bw, areaH/bh), w = bw*s, h = bh*s;
-  const groupW = narrow ? w : w + gap + cardW;
-  const x = (vw - groupW)/2, y = narrow ? 70 + (areaH - h)/2 : (vh - h)/2;
-  toBox = {x, y, w, h};
-  fpath.style.strokeWidth = Math.min(0.6, 4/s); // keep the border thin on tiny states (e.g. Lakshadweep)
-  fsvg.style.left = x+"px"; fsvg.style.top = y+"px"; fsvg.style.width = w+"px"; fsvg.style.height = h+"px";
-
-  flabel.textContent = name;
-  flabel.style.left = (x + w/2) + "px";
-  flabel.style.top = (y - 18) + "px";
-  fillCard(name);
-  if(!narrow){ card.style.left = (x + w + gap) + "px"; card.style.top = (vh - card.offsetHeight)/2 + "px"; }
-
-  p.classList.add("ghost");
-  document.body.classList.add("focus"); focusEl.setAttribute("aria-hidden","false"); open = true;
-  if(anim) anim.cancel();
-  anim = fsvg.animate([{transform:flip(fromBox,toBox)},{transform:"translate3d(0,0,0) scale(1,1)"}],
-    {duration:reduce?1:600,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
-}
-// Close the state card and animate the state back.
-function closeState(){
-  if(!open) return; open = false;
-  const p = current; fromBox = rectOf(p);
-  document.body.classList.remove("focus"); focusEl.setAttribute("aria-hidden","true");
-  if(anim) anim.cancel();
-  anim = fsvg.animate([{transform:"translate3d(0,0,0) scale(1,1)"},{transform:flip(fromBox,toBox)}],
-    {duration:reduce?1:450,easing:"cubic-bezier(.4,0,.2,1)",fill:"both"});
-  anim.onfinish = ()=>{ if(!open){ fsvg.style.width = "0px"; p.classList.remove("ghost"); p.focus({preventScroll:true}); p.blur(); } };
-}
-focusEl.addEventListener("click",e=>{ if(!card.contains(e.target)) closeState() });
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeState() });
-
-// Fill the card with that state's colleges, students and school dropout rate.
-function fillCard(name){
-  const st = stats(name), na = "—";
-  card.innerHTML = `
-    <div class="kpi">${icon.inst}<b>${st?fmtNum(st[0]):na}</b><small>Colleges</small></div>
-    <div class="kpi">${icon.stu}<b>${st?fmtStu(st[1]):na}</b><small>Students in Higher Education</small></div>
-    <div class="kpi">${icon.drop}<b>${st?st[2]+"%":na}</b><small>School Dropout Rate</small></div>`;
-}
-
-// =====================================================================
-// SIGN IN / SIGN UP – frontend only, ready for your backend.
-// Nothing is stored in the browser. The backend keeps the session in an httpOnly cookie.
-//   POST {API_BASE}/auth/signup {email,password} -> 201 (creates the college account, sets session cookie)
-//                                                   409 {message} if the email already has an account
-//   POST {API_BASE}/auth/login  {email,password} -> 200 (sets session cookie), 401 wrong email/password
-//   Errors: any non-2xx with JSON {message:"..."} – the message is shown to the user.
-// Sign up -> setup form page.  Sign in -> dashboard directly.
-// =====================================================================
-// LOGIN SETTINGS. The page talks to the backend with these URLs:
-//   POST /api/auth/signup  -> create admin account (then go to the setup page)
-//   POST /api/auth/login   -> admin sign in (then go to the dashboard)
-//   POST /api/counsellor/login -> counsellor sign in (then go to the counsellor page)
-// The session cookie is set BY THE SERVER (httpOnly); this page never sees or stores the token.
-const AUTH = {
-  PREVIEW: false,
-  API_BASE: "/api",                      // e.g. "https://your-backend.example.com/api"
-  SIGNUP: "/auth/signup",
-  LOGIN: "/auth/login",
-  COUNSELLOR_LOGIN: "/counsellor/login",
-  COUNSELLOR_URL: "counsellor/index.html",           // after a counsellor signs in
-  DASHBOARD_URL: "early-warning-console/index.html", // after Sign in
-  SETUP_URL: "early-warning-console/setup.html",     // after Sign up
-  MIN_PASSWORD: 8
-};
-
-const aForm=$("authForm"), aEmail=$("aEmail"), aPass=$("aPass"), aConf=$("aConf"), aErr=$("aErr"), aBtn=$("aBtn"),
-      aTitle=$("aTitle"), aSub=$("aSub"), cRow=$("cRow"), authEl=$("auth");
-// Which form is showing: 'signin' or 'signup'.
-let mode = "signin"; // signin | signup
-// Which role is signing in: 'admin' or 'counsellor'.
-let role = "admin";  // admin | counsellor (only used when signing in)
-const roleRow=$("roleRow"), colRow=$("colRow"), aCol=$("aCol"), eLabel=$("eLabel");
-// Switch the form between Admin and Counsellor sign in (changes labels and hints).
-function setRole(r){
-  role = r; showErr("");
-  $("roleAdmin").classList.toggle("on", r==="admin"); $("roleAdmin").setAttribute("aria-selected", r==="admin");
-  $("roleCouns").classList.toggle("on", r==="counsellor"); $("roleCouns").setAttribute("aria-selected", r==="counsellor");
-  eLabel.textContent = r==="counsellor" ? "Counsellor Email" : "Institution Email";
-  aEmail.placeholder = r==="counsellor" ? "name@institution.edu" : "admin@institution.edu";
-  aSub.textContent = r==="counsellor" ? "Sign in to your counsellor workspace." : "Sign in to your institution workspace.";
-  colRow.style.display = "none"; aCol.value = "";          // the college box only appears when the server asks for it
-}
-$("roleAdmin").addEventListener("click", ()=>setRole("admin"));
-$("roleCouns").addEventListener("click", ()=>setRole("counsellor"));
-
-// Show / hide password: only the input type changes, nothing is removed from the page
-document.querySelectorAll(".eye").forEach(b=>{
-  b.addEventListener("click", e=>{
-    e.preventDefault(); e.stopPropagation();
-    const i=$(b.dataset.for), show=i.type==="password";
-    i.type = show ? "text" : "password";
-    b.classList.toggle("show", show);
-    b.setAttribute("aria-label", show ? "Hide password" : "Show password");
-    i.focus({preventScroll:true});
-  });
-});
-// Hide every password again (used when the popup is closed or switched).
-function resetEyes(){ document.querySelectorAll(".eye").forEach(b=>{ $(b.dataset.for).type="password"; b.classList.remove("show"); b.setAttribute("aria-label","Show password"); }); }
-
-// Show or clear the red error message under the form.
-function showErr(t){ aErr.textContent = t; aErr.classList.toggle("on", !!t); }
-// Switch between Sign In and Sign Up (sign up shows 'Confirm Password' and hides the role tabs, because new accounts are for colleges only).
-function setMode(m){
-  mode = m; showErr(""); resetEyes();
-  aEmail.value = ""; aPass.value = ""; aConf.value = "";
-  const up = m==="signup";
-  aTitle.textContent = up ? "Sign Up" : "Sign In";
-  aSub.textContent   = up ? "Create an account for your college." : "Sign in to your institution workspace.";
-  cRow.style.display = up ? "" : "none";
-  roleRow.style.display = up ? "none" : "";                // new accounts are for colleges (admins) only
-  setRole("admin");
-  aPass.autocomplete = up ? "new-password" : "current-password";
-  aPass.placeholder  = up ? "Create a password" : "Enter your password";
-  aBtn.innerHTML     = up ? "Sign up &rarr;" : "Sign in &rarr;";
-}
-
-// The ONLY function that sends data to the server. Sends JSON with cookies included; turns server errors into readable messages (401 wrong password, 409 account exists).
-async function api(path, body){
-  let res;
-  try{
-    res = await fetch(AUTH.API_BASE + path, {method:"POST", credentials:"include", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(body)});
-  }catch(e){ throw new Error("Can't reach the server. Please try again later."); }
-  let data = {}; try{ data = await res.json(); }catch(e){}
-  if(!res.ok){
-    const fallback = res.status===401 ? "Incorrect email or password." : res.status===409 ? "An account with this email already exists. Please sign in." : "Something went wrong. Please try again.";
-    const e = new Error(typeof data.message==="string" && data.message ? data.message : fallback); e.needCollege = !!data.need_college; throw e;
-  }
-  return data;
-}
-
-// WHAT HAPPENS ON SUBMIT: check email format -> check password (sign up also: at least 8 characters and both passwords match)
-// -> send to the server -> on success go to the next page (setup page after sign up, dashboard or counsellor page after sign in).
-// The server repeats every check, so these browser checks are only for quick feedback.
-aForm.addEventListener("submit", async e=>{
-  e.preventDefault(); showErr("");
-  const email = aEmail.value.trim().toLowerCase();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showErr("Enter a valid email address.");
-  if(!aPass.value) return showErr(mode==="signup" ? "Create a password." : "Enter your password.");
-  if(mode==="signup"){
-    if(aPass.value.length < AUTH.MIN_PASSWORD) return showErr(`Password must be at least ${AUTH.MIN_PASSWORD} characters.`);
-    if(aPass.value !== aConf.value) return showErr("Passwords don't match.");
-  }
-  const cn = mode==="signin" && role==="counsellor";
-  const next = mode==="signup" ? AUTH.SETUP_URL : cn ? AUTH.COUNSELLOR_URL : AUTH.DASHBOARD_URL;
-  if(AUTH.PREVIEW){ aPass.value=""; aConf.value=""; location.href = next; return; } // preview: nothing is checked or saved
-  const label = aBtn.innerHTML; aBtn.disabled = true; aBtn.textContent = "Please wait…";
-  try{
-    const body = {email, password:aPass.value};
-    if(cn && aCol.value.trim()) body.college = aCol.value.trim();
-    await api(mode==="signup" ? AUTH.SIGNUP : cn ? AUTH.COUNSELLOR_LOGIN : AUTH.LOGIN, body);
-    aPass.value = ""; aConf.value = "";
-    location.href = next;
-    return;
-  }catch(err){ showErr(err.message); if(err.needCollege){ colRow.style.display=""; aCol.focus({preventScroll:true}); } }
-  aBtn.disabled = false; aBtn.innerHTML = label;
-});
-
-// Open the popup in sign-in or sign-up mode.
-function openAuth(m){ if(open) return; setMode(m); document.body.classList.add("login"); authEl.setAttribute("aria-hidden","false"); setTimeout(()=>aEmail.focus({preventScroll:true}),50); }
-// Close the popup and clear any typed passwords.
-function closeAuth(){ document.body.classList.remove("login"); authEl.setAttribute("aria-hidden","true"); aPass.value=""; aConf.value=""; aCol.value=""; resetEyes(); }
-$("signInBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signin"); });
-$("signUpBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signup"); });
-authEl.addEventListener("click", e=>{ if(e.target===authEl) closeAuth(); }); // only a click on the blurred background closes it
-document.addEventListener("keydown", e=>{ if(e.key==="Escape" && document.body.classList.contains("login")) closeAuth(); });
-
-init();
-}
+/* LOGIN CHECK: asks the backend if a counsellor is signed in before showing the page. GET /api/counsellor/me -> 200 or 401. */
+(function(){
+  function toLogin(){ location.replace("../index.html"); }
+  fetch("/api/counsellor/me",{credentials:"include",headers:{Accept:"application/json"}})
+    .then(function(r){ if(!r.ok) return toLogin(); var g=document.getElementById("authGate"); if(g) g.remove(); })
+    .catch(toLogin);
+})();
 </script>
-</body>
-</html>
+<title>Counsellor workspace</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%225%22%20fill%3D%22%23202c3a%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%209.5l9-4.5%209%204.5-9%204.5-9-4.5z%22/%3E%3Cpath%20d%3D%22M6.5%2012v3.8c0%201.3%202.4%202.5%205.5%202.5s5.5-1.2%205.5-2.5V12%22/%3E%3Cpath%20d%3D%22M21%209.5v5%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+/* SAME LOOK AS THE ADMIN DASHBOARD: dark navy sidebar, warm off-white page, DM Serif Display headings, DM Sans text, sage and sand accents. */
+/* Colours and fonts as CSS variables. */
+:root{color-scheme:light;
+  --bg:#f7f6f2; --surface:#fffefb; --ink:#202c3a; --muted:#6c7480; --line:#e8e6df; --soft:#f0eee7;
+  --sage:#667a68; --sage-ink:#4a5f4d; --sage-soft:#e5ebe4; --sand:#d9b98c; --sand-soft:#f7eedf; --sand-ink:#7a5a2c;
+  --rose:#a5484f; --rose-soft:#f6e3e1; --amber:#8f5f17; --amber-soft:#f7ecd3; --blue:#3f6a8a; --blue-soft:#e2edf4;
+  --nav:#202c3a; --nav-ink:#cfd6df; --nav-active:#33435a;
+  --f-head:'DM Serif Display',Georgia,serif; --f-body:'DM Sans',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);margin:0}
+h1,h2,h3{font-family:var(--f-head);font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:34px;line-height:1.15} h2{font-size:22px} h3{font:700 15px var(--f-body)}
+p{margin:0} button,input,textarea,select{font:inherit;color:inherit} button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+aside{background:var(--nav);color:var(--nav-ink);padding:22px 14px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px;color:#fff}
+.logo b{font:400 17px/1.1 var(--f-head)} .logo small{display:block;color:var(--nav-ink);font-size:11px;opacity:.8;font-family:var(--f-body)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;align-items:center;gap:11px;background:none;border:0;border-radius:8px;padding:10px 12px;text-align:left;color:var(--nav-ink);font-weight:500;border-left:3px solid transparent}
+nav button:hover{background:var(--nav-active);color:#fff}
+nav button[aria-current="page"]{background:var(--nav-active);color:#fff;border-left-color:var(--sand)}
+.content{min-width:0;padding:0 28px 64px 36px}
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.topr{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px}
+main{display:flex;flex-direction:column;gap:32px;padding-top:28px;min-width:0;animation:in .25s ease}
+@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ph p{color:var(--muted);margin-top:6px;max-width:640px}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:10px}
+.crumbs button{background:none;border:0;padding:0;color:var(--sage-ink);font-weight:600}
+.muted{color:var(--muted)} .small{font-size:13px} .num{font-variant-numeric:tabular-nums}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:8px;padding:9px 16px;font-weight:600;transition:background .15s,transform .1s}
+.btn:hover{background:#2f3e52} .btn:active{transform:translateY(1px)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.quiet{background:transparent;color:var(--ink);border-color:#d6d3c8} .btn.quiet:hover{background:var(--soft)}
+.btn.sage{background:var(--sage-ink);border-color:var(--sage-ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.c-rose{background:var(--rose-soft);color:var(--rose)} .c-amber{background:var(--amber-soft);color:var(--amber)} .c-sage{background:var(--sage-soft);color:var(--sage-ink)}
+.c-blue{background:var(--blue-soft);color:var(--blue)} .c-none{background:var(--soft);color:var(--muted)} .c-sand{background:var(--sand-soft);color:var(--sand-ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats>*{border-right:1px solid var(--line);padding:16px 20px 16px 0;margin-right:20px;display:flex;flex-direction:column}
+.stats>*:last-child{border-right:0;margin-right:0}
+.stats b{font:400 34px/1.1 var(--f-head);font-variant-numeric:tabular-nums} .stats span{color:var(--muted);font-size:13px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.5fr) 24px;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.row:hover{background:var(--soft)}
+.row .nm b{display:block} .row .nm small{color:var(--muted)}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid #cfcab9;background:none}
+.dot.held{background:var(--sage);border-color:var(--sage)} .dot.missed{background:var(--rose);border-color:var(--rose)} .dot.scheduled.has{border-color:var(--blue)}
+.risk{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:600}
+.risk i{display:inline-block;width:60px;height:6px;border-radius:99px;background:var(--soft);overflow:hidden} .risk u{display:block;height:100%}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:36px;align-items:start}
+.panel{border-top:1px solid var(--line);padding-top:16px;margin-bottom:28px}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;font-size:14px} .kv dt{color:var(--muted)} .kv dd{margin:0;overflow-wrap:anywhere;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:14px} th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:600;font-size:12px}
+.sess{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.sess header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sess .meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:9px;padding:3px;margin-bottom:12px}
+.seg label{margin:0}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:8px 14px;border-radius:7px;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer}
+.seg input:checked+span{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(20,28,40,.15)}
+.seg input:focus-visible+span{outline:2px solid var(--sage)}
+.fld{display:block;margin-bottom:12px} .fld>span{display:block;font-weight:600;font-size:13px;margin-bottom:5px}
+input[type=text],input[type=date],input[type=tel],select,textarea{width:100%;border:1px solid #d6d3c8;border-radius:8px;background:var(--surface);padding:9px 11px;min-height:40px}
+textarea{min-height:84px;resize:vertical}
+.sform[data-st=""] .only-missed,.sform[data-st=""] .only-sum,.sform[data-st="held"] .only-missed,.sform[data-st="missed"] .only-sum{display:none}
+.note{padding:12px 14px;background:var(--soft);border-radius:8px;margin-bottom:8px}
+.note small{display:block;color:var(--muted);margin-bottom:3px}
+.log{list-style:none;margin:0;padding:0} .log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px} .log small{color:var(--muted)}
+.empty{padding:36px 0;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+.card{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:22px 24px;min-width:0}
+.bul{margin:0;padding-left:18px} .bul li{margin:2px 0}
+.hist{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)} .hist li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px} .hist small{color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px} .pf small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-bottom:3px} .pf b{font-weight:500;font-size:16px;overflow-wrap:anywhere}
+.prof{padding:34px 38px}
+.banner{background:var(--sand-soft);color:var(--sand-ink);border-radius:8px;padding:10px 14px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:60}
+.toast.err{background:var(--rose)}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr} aside{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;padding:12px 16px;gap:12px}
+  nav{flex-direction:row} .content{padding:0 16px 48px}
+  .cards,.pgrid{grid-template-columns:1fr} .grid2{grid-template-columns:1fr} .row{grid-template-columns:1fr 1fr;gap:6px 14px} .row>:last-child{display:none}
+  h1{font-size:28px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Parent chat card (inside one student's page). */
+.pchat{grid-column:1/-1}
+.pmsgs{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;padding:12px;margin:12px 0;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.pm{max-width:78%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.pm small{display:block;font-size:11px;opacity:.7;margin-top:3px}
+.pm.me{align-self:flex-end;background:var(--sage-soft);color:var(--sage-ink)} .pm.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
+.pchat .row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap} .pchat .row textarea{flex:1 1 260px;min-height:44px;border:1px solid #d6d3c8;border-radius:8px;padding:8px 10px;background:var(--surface)}
+.pchat .fld input[type=email],.pchat .fld textarea{width:100%;border:1px solid #d6d3c8;border-radius:8px;padding:8px 10px;background:var(--surface)}
+.pchat label.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0 12px}
+.pchat .link{background:none;border:0;padding:0;color:var(--sage-ink);font-weight:600;text-decoration:underline;font-size:13px}
+</style></head><body>
+<!-- LAYOUT: left sidebar (navigation, filled by JavaScript) and a main area where each page is drawn. -->
+<div class="app">
+  <aside>
+    <div class="logo"><svg class="ic" style="width:26px;height:26px;color:#fff" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><div><b>Student Dropout Prediction</b><small>Counsellor workspace</small></div></div>
+    <nav aria-label="Pages" id="nav"></nav>
+  </aside>
+  <div class="content">
+    <div class="top"><div class="muted small" id="topWho"></div><div class="topr"><span id="topCollege"></span><button class="btn quiet sm" id="logout" type="button">Sign out</button></div></div>
+    <main id="view" aria-live="polite"><div class="empty">Loading…</div></main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+/* HOW THIS PAGE WORKS
+   One plain-JavaScript page, no framework. D = everything this counsellor may see, loaded from GET /api/counsellor/home:
+     D.profile (own details), D.items = [{case, student}] only for students assigned to this counsellor.
+   Saving a session (with its note) calls the backend, which returns the updated item; the same data is what the administrator sees in Tracked cases.
+   Pages are chosen by the address hash:  #students   #student/CASE0001   #profile */
+// Shortcut for document.querySelector.
+const $=(q,r=document)=>r.querySelector(q);
+// Makes text safe to show in HTML (so a name or note can never run as code).
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Builds a small SVG icon.
+const I=(d)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON={users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.2 2.4 3.5 5.2"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c.7-4.2 3.7-6.5 7.5-6.5s6.8 2.3 7.5 6.5"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
+// D = all data this counsellor may see (profile + assigned cases).
+let D=null;
+// The current page, taken from the address hash (#students, #student/CASE0001, #profile).
+const route=()=>location.hash.slice(1)||"students";
+// Go to a page and scroll to the top.
+function go(r){ if(location.hash.slice(1)===r) render(); else location.hash=r; scrollTo(0,0); }
+addEventListener("hashchange",render);
+
+// The ONLY function that talks to the server (/api/counsellor/...). 401 means the session ended, so go back to the sign-in page.
+async function api(path,body){
+  let res; try{ res=await fetch("/api/counsellor"+path,{method:body?"POST":"GET",credentials:"include",headers:{"Content-Type":"application/json",Accept:"application/json"},body:body?JSON.stringify(body):undefined}); }
+  catch(e){ throw new Error("Can't reach the server. Please try again."); }
+  let j={}; try{ j=await res.json(); }catch(e){}
+  if(res.status===401){ location.replace("../index.html"); throw new Error("Please sign in."); }
+  if(!res.ok) throw new Error(j.message||"Something went wrong. Please try again.");
+  return j;
+}
+// Small message (green, or red for errors) shown for about 3 seconds.
+let tt; function toast(t,err){ const el=$("#toast"); el.textContent=t; el.className="toast"+(err?" err":""); el.hidden=false; clearTimeout(tt); tt=setTimeout(()=>el.hidden=true,3200); }
+// '2026-12-08' -> '8 Dec 2026' (Indian format).
+const fmt=iso=>{ if(!iso) return ""; const d=new Date(iso+"T00:00:00"); return isNaN(d)?iso:d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); };
+// 0.42 -> '42%'.
+const pct=p=>Math.round(p*100)+"%";
+
+/* ---------- helpers on the data ---------- */
+// Find one assigned case by its id.
+const item=id=>D.items.find(x=>x.case.id===id);
+// The next upcoming session date of a case (a scheduled date, or the new date of a missed session).
+function nextDate(c){ const ds=c.sessions.filter(s=>(s.status==="scheduled"&&s.date)||(s.status==="missed"&&s.next)).map(s=>s.status==="missed"?s.next:s.date).sort(); return ds[0]||null; }
+// Coloured label for a session: scheduled, held or missed.
+function sessChip(s){
+  if(s.status==="held") return `<span class="chip c-sage">Held · ${esc(fmt(s.date))}</span>`;
+  if(s.status==="missed") return `<span class="chip c-rose">Missed · again on ${esc(fmt(s.next))}</span>`;
+  return s.date?`<span class="chip c-blue">Scheduled · ${esc(fmt(s.date))}</span>`:`<span class="chip c-none">Not scheduled yet</span>`;
+}
+// Label for a case's status (In progress / Completed).
+function caseChip(k){ return k.status==="completed"?'<span class="chip c-sage">Completed</span>':k.status==="in_progress"?'<span class="chip c-amber">In progress</span>':''; }
+// The dropout-risk bar. Shows 'Not evaluated' if there is no prediction; the bar colour depends on the model's flag.
+function riskCell(s){ if(!s.predicted) return '<span class="muted">Not evaluated</span>'; const p=s.pred.p; return `<span class="risk">${pct(p)}<i><u style="width:${p*100}%;background:var(--${s.pred.flag?"sand":"sage"})"></u></i></span>`; }
+
+/* ---------- nav ---------- */
+// Draw the sidebar and highlight the current page.
+function nav(r){ const cur=r.startsWith("student/")?"students":r;
+  $("#nav").innerHTML=[["students",ICON.users,"My students"],["profile",ICON.user,"My profile"]].map(([k,i,l])=>`<button data-go="${k}" ${k===cur?'aria-current="page"':""}>${I(i)}${l}</button>`).join(""); }
+
+/* ---------- page: my students ---------- */
+// PAGE 1: the students assigned to this counsellor, with risk and next session.
+function pageStudents(){
+  const its=D.items, open=its.filter(x=>x.case.status!=="completed");
+  const done=its.reduce((n,x)=>n+x.case.sessions.filter(s=>s.status==="held").length,0);
+  const row=x=>{const s=x.student,c=x.case,nd=nextDate(c);
+    return `<button class="row" data-go="student/${esc(c.id)}">
+      <span class="nm"><b>${esc(s.name)}</b><small>${esc(s.id)} · ${esc(s.branch)}-${esc(s.section)}</small></span>
+      <span>${riskCell(s)}</span>
+      <span>${caseChip(c)}</span>
+      <span><span class="dots" aria-label="Sessions">${c.sessions.map(z=>`<i class="dot ${z.status} ${z.date?"has":""}" title="Session ${z.no}"></i>`).join("")}</span>
+        <small class="muted" style="display:block;margin-top:4px">${nd?(nd<D.today&&c.status!=="completed"?"Overdue · ":"Next · ")+esc(fmt(nd)):(c.status==="completed"?"Closed":"Pick a date")}</small></span>
+      <span class="muted">${I(ICON.chev)}</span></button>`;};
+  return `<div class="ph"><h1>My students</h1><p>Guide each student with timely conversations and thoughtful follow-up.</p></div>
+    <div class="stats"><div><b>${open.length}</b><span>Open cases</span></div><div><b>${done}</b><span>Sessions completed</span></div></div>
+    <section><div class="sech"><h2>Assigned to you</h2><button class="btn quiet sm" data-act="reload">Refresh</button></div>
+      ${its.length?`<div class="rows">${its.map(row).join("")}</div>`:'<div class="empty">No students are assigned to you yet. When your administrator assigns a student, they will appear here.</div>'}</section>`;
+}
+
+/* ---------- page: one student ---------- */
+/* ONE Session box: the date, then the note written for that date. It always works on the next session that is not done yet (3 in total). */
+// The box to record a follow-up session for a case: date and a note about what happened.
+function sessionBox(c){
+  const done=c.sessions.filter(z=>z.status==="held"), cur=c.sessions.find(z=>z.status!=="held"), ro=c.status==="completed";
+  const hist=done.length?`<ul class="hist">${done.map(z=>`<li><b>Session ${z.no}</b> <small>${esc(fmt(z.date))}</small><br><span class="muted">${esc(z.summary)}</span></li>`).join("")}</ul>`:"";
+  if(!cur||ro) return `<div class="card"><h2>Session</h2><p class="muted" style="margin:10px 0 12px">${ro?"This case is completed.":"All three sessions are done."}</p>${hist}</div>`;
+  return `<div class="card"><div class="sech" style="margin-bottom:8px"><h2>Session</h2><span class="chip c-blue">Session ${cur.no} of 3</span></div>
+    <form class="sform" id="sessForm" data-case="${esc(c.id)}" data-no="${cur.no}">
+      <label class="fld"><span>Date</span><input type="date" name="date" required></label>
+      <label class="fld"><span>Note</span><textarea name="summary" maxlength="1000" placeholder="What you talked about and what happens next"></textarea></label>
+      <button class="btn sage" type="submit">Submit</button>
+    </form>${hist}</div>`;
+}
+// PAGE 2: one student: background, prediction reasons, case timeline, notes and the three sessions. No phone number or parents' details are shown (the server removes them).
+function pageStudent(id){
+  const x=item(id); if(!x) return `<div class="empty">That case was not found. <button class="btn quiet sm" data-go="students">Back to my students</button></div>`;
+  const s=x.student,c=x.case;
+  const yn=v=>v==null?"—":(v?"Yes":"No");
+  const sems=(s.sems||[]);
+  const failed=(s.failedSubjects||"").split(";").map(t=>t.trim()).filter(Boolean);
+  return `<div><div class="crumbs"><button data-go="students">My students</button>${I(ICON.chev)}<span>${esc(s.name)}</span></div>
+    <div class="ph"><h1>${esc(s.name)}</h1><p>${esc(s.id)} · ${esc(s.branch)}-${esc(s.section)} <span class="muted small">· Case ${esc(c.id)}</span></p></div></div>
+    <div class="cards">
+      <div class="card"><h2>Student</h2><dl class="kv" style="margin-top:14px">
+        <dt>Email</dt><dd>${esc(s.email||"—")}</dd><dt>Age · Gender</dt><dd>${esc(s.age??"—")} · ${esc(s.gender||"—")}</dd>
+        <dt>Hostel</dt><dd>${yn(s.hostel)}</dd><dt>Scholarship</dt><dd>${yn(s.scholarship)}</dd><dt>Fees</dt><dd>${esc(s.fee||"—")}</dd>
+        <dt>Previous marks</dt><dd>${s.prevQ==null?"—":esc(s.prevQ)+"%"}</dd>
+        ${failed.length?`<dt>Subjects failed</dt><dd><ul class="bul">${failed.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></dd>`:""}</dl></div>
+      ${sessionBox(c)}
+      <div class="card pchat" id="pchat" data-case="${esc(c.id)}" data-ro="${c.status==='completed'?1:0}"><h2>Parent chat</h2><p class="muted" style="margin-top:10px">Loading…</p></div>
+      <div class="card"><h2>Risk</h2><p style="margin:14px 0 8px">${riskCell(s)} ${s.predicted&&s.pred.flag?'<span class="chip c-sand">Flagged for review</span>':""}</p>
+        ${s.predicted&&s.pred.factors&&s.pred.factors.length?`<p class="muted small" style="margin-bottom:6px">Main reasons the model gave:</p><ul class="bul">${s.pred.factors.map(f=>`<li>${esc(f.factor)} <span class="muted">(${esc(f.effect)})</span></li>`).join("")}</ul>`:""}</div>
+      <div class="card"><h2>Semester results</h2>${sems.length?`<table style="margin-top:10px"><tr><th>Semester</th><th>Registered</th><th>Passed</th><th>SGPA</th></tr>${sems.map(m=>`<tr><td>${esc(m.semester)}</td><td class="num">${esc(m.registered)}</td><td class="num">${esc(m.passed)}</td><td class="num">${esc(m.sgpa)}</td></tr>`).join("")}</table>`:'<p class="muted small" style="margin-top:10px">No semester results.</p>'}</div>
+    </div>`;
+}
+
+/* ---------- page: my profile ---------- */
+/* One box, personal details only. The counsellor cannot edit it here. For the demo counsellors, gender, phone, designation, qualification,
+   office and languages are MADE-UP values (flagged is_demo in the database) and the box says so. */
+// PAGE 3: the counsellor's own profile.
+function pageProfile(){
+  const p=D.profile, g=p.gender?p.gender[0].toUpperCase()+p.gender.slice(1):"—";
+  const f=[["Name",p.name],["Counsellor ID",p.id],["Email",p.email],["Phone",p.phone||"—"],["Gender",g],["Department",(p.deptName||p.dept)+" ("+p.dept+")"],
+    ["College",p.college+(p.year?" · "+p.year:"")],["Designation",p.designation||"—"],["Qualification",p.qualification||"—"],["Office",p.office||"—"],["Languages",p.languages||"—"],["Availability",p.days.join(", ")+" · "+p.hours]];
+  return `<div class="ph"><h1>My profile</h1></div>
+    <section class="card prof"><div class="pgrid">${f.map(([k,v])=>`<div class="pf"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>
+      </section>`;
+}
+
+/* ---------- render ---------- */
+// Draw the right page for the current hash.
+function render(){
+  if(!D) return;
+  const r=route(); nav(r);
+  $("#topWho").textContent=D.profile.name+" · "+D.profile.dept; $("#topCollege").textContent=D.profile.college?D.profile.college+(D.profile.year?" · "+D.profile.year:""):"";
+  const v=$("#view");
+  if(r==="profile") v.innerHTML=pageProfile();
+  else if(r.startsWith("student/")) v.innerHTML=pageStudent(r.slice(8));
+  else v.innerHTML=pageStudents();
+  pcMount();                                 // starts or stops the parent chat card for the student page on screen
+}
+// Fetch /api/counsellor/home (profile + all assigned cases) and draw.
+async function load(){ D=await api("/home"); render(); }
+
+/* ---------- parent chat (inside one student's page) ---------- */
+/* The counsellor starts a private chat with the student's parent. The first click sends an invitation email with a one-time link; the counsellor can
+   open this card at any time to read and answer. The card asks the server every 5 seconds while it is on screen. Messages are drawn with esc() (plain text). */
+let PC={timer:null,case:null,state:null,last:null};
+// Stop asking the server (the counsellor left the student page).
+function pcStop(){ clearInterval(PC.timer); PC={timer:null,case:null,state:null,last:null}; }
+// Called after every render: start the card for the student on screen, or stop when another page is shown.
+function pcMount(){
+  const el=$("#pchat"); if(!el){ pcStop(); return; }
+  if(PC.case===el.dataset.case&&PC.timer) return;
+  pcStop(); PC.case=el.dataset.case;
+  pcLoad(); PC.timer=setInterval(()=>{ if(!document.hidden) pcLoad(true); },5000);
+}
+// Ask the server for this case's chat and draw it. 'quiet' = a background refresh (no error pop-ups).
+async function pcLoad(quiet){
+  const id=PC.case; try{ const j=await api(`/cases/${encodeURIComponent(id)}/parent-chat`); if(id===PC.case) pcDraw(j.chat); }
+  catch(e){ if(!quiet) toast(e.message,1); }
+}
+const pcWhen=iso=>{ const d=new Date(iso); return isNaN(d)?"":d.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); };
+const pcBubbles=ms=>ms.length?ms.map(m=>`<div class="pm ${m.from==="counsellor"?"me":"them"}">${esc(m.text)}<small>${m.from==="counsellor"?"You":"Parent"} · ${esc(pcWhen(m.at))}</small></div>`).join(""):'<p class="muted small">No messages yet.</p>';
+// Draw the card. The form is built only when the state changes, so a message being typed is never wiped by the 5-second refresh.
+function pcDraw(ch){
+  const el=$("#pchat"); if(!el) return; const ro=el.dataset.ro==="1"||ch.readOnly;
+  if(ch.state==="none"){
+    if(PC.state==="none") return; PC.state="none";
+    el.innerHTML=`<h2>Parent chat</h2><p class="muted" style="margin:10px 0 14px">${ro?"This case is completed, so a parent chat cannot be started.":"Invite the student's parent or guardian to a private chat with you. They receive an email with a link that works once."}</p>
+      ${ro?"":`<form id="pcStart"><p class="muted small" style="margin:0 0 10px">Parent email on file: ${ch.parent?esc(ch.parent):"none"}</p>
+      <label class="fld"><span>Your first message</span><textarea name="message" required maxlength="1000" rows="3" placeholder="Introduce yourself and say why you would like to talk. Please do not include marks or risk scores."></textarea></label>
+      <label class="ck"><input type="checkbox" name="consent"> <span>The student has agreed that the college may contact their parent or guardian.</span></label>
+      <button class="btn sage" type="submit"${ch.parent?"":" disabled"}>Send invitation</button></form>`}`;
+    return;
+  }
+  const key=ch.state+(ro?"-ro":"");
+  if(PC.state!==key){
+    PC.state=key; PC.last=null;
+    el.innerHTML=`<div class="sech" style="margin-bottom:4px"><h2>Parent chat</h2><span class="chip ${ch.state==="active"?"c-sage":"c-amber"}" id="pcChip"></span></div>
+      <p class="muted small" id="pcSub"></p><div class="pmsgs" id="pcMsgs"></div>
+      ${ro?'<p class="muted small">This case is completed, so the chat can only be read.</p>':`<form id="pcSend" class="row"><textarea name="text" required maxlength="1000" rows="2" placeholder="Write a message"></textarea><button class="btn sage" type="submit">Send</button></form>
+      <p class="small" style="margin-top:10px"><button class="link" type="button" id="pcResend">Send the parent a new link</button></p><p class="small" id="pcLink" style="margin-top:6px;overflow-wrap:anywhere"></p>`}`;
+  }
+  $("#pcChip").textContent=ch.state==="active"?"Parent joined":"Invitation sent";
+  $("#pcSub").textContent=ch.state==="active"?`Chatting with ${ch.parent}`:`Invitation sent to ${ch.parent}. The parent has not opened it yet; your messages will be waiting for them (up to ${ch.beforeAcceptLimit} before they join).`;
+  const sig=ch.messages.length+":"+(ch.messages.length?ch.messages[ch.messages.length-1].id:0);
+  if(sig!==PC.last){ const box=$("#pcMsgs"), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40||PC.last===null; box.innerHTML=pcBubbles(ch.messages); if(atEnd) box.scrollTop=box.scrollHeight; PC.last=sig; }
+}
+// Show the link on screen only when the server could not email it (email not set up), so the team can still try the page.
+function pcShowLink(j){ const e=$("#pcLink"); if(e&&j.inviteLink) e.textContent="Email is not set up, so copy this link for the parent: "+j.inviteLink; }
+document.addEventListener("submit",async e=>{
+  const f=e.target; if(f.id!=="pcStart"&&f.id!=="pcSend") return;
+  e.preventDefault(); const btn=f.querySelector("button[type=submit]"); btn.disabled=true; const base=`/cases/${encodeURIComponent(PC.case)}/parent-chat`;
+  try{
+    if(f.id==="pcStart"){
+      if(!f.consent.checked){ toast("Please confirm that the student has agreed.",1); return; }
+      const j=await api(base+"/start",{message:f.message.value.trim(),consent:true});
+      PC.state=null; pcDraw(j.chat); pcShowLink(j); toast(j.emailed?"Invitation sent.":"Chat created. Email is not set up.");
+    } else {
+      const text=f.text.value.trim(); if(!text){ return; }
+      const j=await api(base+"/message",{text}); f.text.value=""; pcDraw(j.chat);
+    }
+  }catch(err){ toast(err.message,1); }
+  finally{ if(document.contains(btn)) btn.disabled=false; }
+});
+document.addEventListener("click",async e=>{
+  if(!e.target.closest("#pcResend")) return;
+  try{ const j=await api(`/cases/${encodeURIComponent(PC.case)}/parent-chat/resend`,{}); pcDraw(j.chat); pcShowLink(j); toast(j.emailed?"A new link was sent. The old link and the parent's sign-in no longer work.":"New link made. Email is not set up."); }
+  catch(err){ toast(err.message,1); }
+});
+
+// EVENTS.
+/* ---------- clicks and forms ---------- */
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
+  if(e.target.closest('[data-act="reload"]')) load().then(()=>toast("Up to date.")).catch(x=>toast(x.message,1));
+});
+$("#logout").addEventListener("click",async()=>{ try{ await api("/logout",{}); }catch(e){} location.replace("../index.html"); });
+// Saving a session note: needs a date and at least 3 characters; the server saves it and returns the updated case, which is also what the admin sees in Tracked cases.
+document.addEventListener("submit",async e=>{
+  e.preventDefault(); const f=e.target, btn=f.querySelector("button[type=submit]");
+  const keep=location.hash; if(btn) btn.disabled=true;
+  try{
+    if(f.id==="sessForm"){
+      const date=f.date.value, summary=f.summary.value.trim();
+      if(!date){ toast("Enter the date.",1); return; }
+      if(summary.length<3){ toast("Write the note.",1); return; }
+      const j=await api(`/cases/${encodeURIComponent(f.dataset.case)}/sessions/${f.dataset.no}`,{status:"held",date,next:"",summary});
+      upd(j.item); toast("Saved.");
+    }
+  }catch(err){ toast(err.message,1); }
+  finally{ if(btn&&document.contains(btn)) btn.disabled=false; }
+});
+// Replace one case in memory with the updated copy from the server and redraw.
+function upd(it){ const i=D.items.findIndex(x=>x.case.id===it.case.id); if(i>=0) D.items[i]=it; else D.items.push(it); render(); }
+// When the tab is shown again, reload the data (unless the counsellor is typing).
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&D&&!document.activeElement.matches("textarea,input")) load().catch(()=>{}); });
+load().catch(e=>{ $("#view").innerHTML='<div class="empty">Your students did not load. Refresh the page.</div>'; });
+</script></body></html>

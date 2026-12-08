@@ -352,6 +352,10 @@ class Store(CounsellorMixin, ParentStoreMixin):
             pk = {r["student_code"]: r["student_pk"] for r in t.q("SELECT student_pk, student_code FROM students WHERE college_id=%s", (cid,))}
             t.many("INSERT INTO semester_results (student_pk, semester, registered, passed, sgpa) VALUES (%s,%s,%s,%s,%s)",
                    [(pk[d["student_id"]], s["semester"], s["registered"], s["passed"], s["sgpa"]) for d in docs for s in d.get("semesters", [])])
+            # Parent or guardian emails from the student file (kept in their own table so the students table is not changed).
+            parents = [(pk[d["student_id"]], d["parent_email"].strip().lower(), now) for d in docs if d.get("parent_email")]
+            if parents:
+                t.many("INSERT INTO student_parents (student_pk, parent_email, updated_at) VALUES (%s,%s,%s)", parents)
 
     # Update an existing student (ID matched). Semester results are updated or inserted. If model inputs changed, the old prediction is marked not-current so it must be re-run.
     def update_student(self, code, fields, clear_prediction=False):
@@ -377,6 +381,9 @@ class Store(CounsellorMixin, ParentStoreMixin):
             sets.append("updated_at=%s")
             args += [ts_text(), pk]
             t.x(f"UPDATE students SET {', '.join(sets)} WHERE student_pk=%s", args)
+            if fields.get("parent_email"):
+                t.x("DELETE FROM student_parents WHERE student_pk=%s", (pk,))
+                t.x("INSERT INTO student_parents (student_pk, parent_email, updated_at) VALUES (%s,%s,%s)", (pk, fields["parent_email"].strip().lower(), ts_text()))
             if "semesters" in fields:
                 for s in fields["semesters"]:
                     n, _ = t.x("UPDATE semester_results SET registered=%s, passed=%s, sgpa=%s WHERE student_pk=%s AND semester=%s",

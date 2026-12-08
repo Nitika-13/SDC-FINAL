@@ -214,7 +214,7 @@ class Accounts:
                              "semesters": s["sems"], "age_at_enrollment": s["age"], "gender": s["gender"], "hostel": s["hostel"],
                              "first_generation": s["firstGen"], "scholarship": s["scholarship"], "fee_status": s["fee"],
                              "previous_qualification_percent": s["prevQ"], "admission_percent": s["adm"],
-                             "failed_subjects": s["failedSubjects"] or None})
+                             "failed_subjects": s["failedSubjects"] or None, "parent_email": s.get("parentEmail")})
         counsellors = []
         for k in clean["counsellors"]:
             a, b = k["hours"].split("-")

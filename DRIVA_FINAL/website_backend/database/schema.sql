@@ -426,3 +426,12 @@ CREATE TABLE parent_messages (
   CONSTRAINT fk_pmsg_conv FOREIGN KEY (conv_pk) REFERENCES parent_conversations (conv_pk) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE INDEX ix_pmsg_conv ON parent_messages (conv_pk, message_id);
+
+-- Table: student_parents - the parent or guardian email of a student, read from the student file (optional column parentEmail). One row per student.
+CREATE TABLE student_parents (
+  student_pk    INT UNSIGNED NOT NULL,
+  parent_email  VARCHAR(254) NOT NULL,
+  updated_at    DATETIME     NOT NULL,
+  PRIMARY KEY (student_pk),
+  CONSTRAINT fk_sparent_student FOREIGN KEY (student_pk) REFERENCES students (student_pk) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

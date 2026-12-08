@@ -182,6 +182,9 @@ def check_students(rows, college, P):
             e("email", "Email is missing.")
         elif not EMAIL.match(email):
             e("email", f"\"{email}\" is not a valid email address.")
+        parent = _text(r.get("parentEmail"), 254)
+        if parent and not EMAIL.match(parent):
+            e("parentEmail", f"\"{parent}\" is not a valid parent email address.")
         bc = (_text(r.get("branch"), 10) or "").upper()
         sec = (_text(r.get("section"), 3) or "").upper()
         b = codes.get(bc)
@@ -240,7 +243,7 @@ def check_students(rows, college, P):
         out.append({"id": sid, "name": name, "email": email, "branch": bc, "section": sec, "age": age, "gender": gender,
                     "hostel": flags["hostel"], "firstGen": flags["firstGen"], "scholarship": flags["scholarship"],
                     "fee": "Paid" if fee == "paid" else "Pending", "prevQ": pcts["prevQ"], "adm": pcts["adm"], "sems": sems,
-                    "failedSubjects": "; ".join(clean_subjects(r.get("failedSubjects"))), "_row": row})
+                    "failedSubjects": "; ".join(clean_subjects(r.get("failedSubjects"))), "parentEmail": parent or None, "_row": row})
     return out
 
 

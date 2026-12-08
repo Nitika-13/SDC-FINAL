@@ -38,6 +38,13 @@ class ParentStoreMixin:
                       "WHERE v.college_id=%s AND i.college_id=%s AND i.case_code=%s", (self.cid, self.cid, case_code))
         return r
 
+    # The parent email on file for the student of a case (from the student file), or None.
+    def chat_parent_email(self, case_code):
+        with self._tx() as t:
+            r = t.one("SELECT p.parent_email FROM interventions i JOIN student_parents p ON p.student_pk=i.student_pk "
+                      "WHERE i.college_id=%s AND i.case_code=%s", (self.cid, case_code))
+        return r["parent_email"] if r else None
+
     # Start a conversation for a case with the counsellor's first message. The case must still be open. One conversation per case.
     def chat_start(self, case_code, parent_email, consent_by, first_text, invite_hash, invite_expires):
         cid, stamp = self.cid, ts_text()
