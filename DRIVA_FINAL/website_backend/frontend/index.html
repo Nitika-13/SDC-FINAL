@@ -35,15 +35,18 @@ nav{position:relative;z-index:2;display:flex;align-items:center;justify-content:
 .navbtns{display:flex;gap:10px}
 .login.ghost{background:transparent;color:#1e3a8a;border:1.5px solid #93c5fd;box-shadow:none}
 .login.ghost:hover{background:#dbeafe55}
-.hero{position:relative;z-index:1;color:#06113d;display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:center;gap:16px;padding:0 max(3vw,16px) 16px max(4vw,16px);min-height:calc(100vh - 84px)}
-h1{font-size:clamp(34px,4.3vw,56px);line-height:1.08;margin:0 0 22px;font-weight:800;text-wrap:balance}
+.hero{position:relative;z-index:1;color:#06113d;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:16px;padding:0 max(3vw,16px) 16px max(4vw,16px);min-height:100vh}
+h1{font-size:clamp(40px,5.8vw,84px);line-height:1.06;margin:0 0 26px;font-weight:800;text-wrap:balance}
 h1 span{background:linear-gradient(90deg,#60a5fa,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.rule{width:76px;height:3px;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#a78bfa);margin-bottom:22px}
-.lede{color:#2b3a66;font-size:clamp(16px,1.4vw,19px);max-width:30ch;margin:0 0 26px}
+.rule{width:96px;height:4px;border-radius:4px;background:linear-gradient(90deg,#3b82f6,#a78bfa);margin-bottom:26px}
+.lede{color:#2b3a66;font-size:clamp(18px,1.9vw,26px);max-width:30ch;margin:0 0 26px}
 .hint{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:#1e3a8a}
 .hint i{width:8px;height:8px;border-radius:50%;background:var(--sky);box-shadow:0 0 10px var(--sky);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.35}}
-#mapbox{position:relative;height:min(calc(100vh - 110px),900px)}
+#authbox{align-self:center;justify-self:center;width:min(100%,540px);aspect-ratio:1/1;border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px;background:rgba(255,255,255,.6);border:2px solid #93c5fd;box-shadow:0 0 60px #60a5fa44;backdrop-filter:blur(6px)}
+.boxbrand{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:14px;color:#1e3a8a;text-align:center}
+.boxbrand b{font-size:clamp(22px,2.2vw,30px);line-height:1.2;font-weight:800}
+#authbox .login{width:100%;max-width:400px;padding:0 24px;height:68px;font-size:20px}
 #map{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #states{filter:drop-shadow(0 0 4px rgba(59,130,246,.45))}
 .st{fill:rgba(37,99,235,.22);stroke:#1d4ed8;stroke-width:.8;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent;transition:fill .2s,stroke .2s}
@@ -98,7 +101,6 @@ body.login .abox{transform:none}
 .secure{display:flex;align-items:center;justify-content:center;gap:6px;color:#6c7480;font-size:13px;margin:10px 0 0}
 @media(max-width:860px){
   .hero{grid-template-columns:1fr;padding-top:8px}
-  #mapbox{height:min(110vw,640px)}
   .card{flex-direction:row;width:auto;left:16px!important;right:16px;top:auto!important;bottom:20px;transform:translateY(24px)}
   .kpi{flex:1;padding:10px}.kpi b{font-size:19px}
 }
@@ -106,7 +108,7 @@ body.login .abox{transform:none}
 </style>
 </head>
 <body>
-<!-- HOME PAGE: wave background, top bar with Sign in / Sign up buttons, headline and the India map. -->
+<!-- HOME PAGE: wave background, headline and a box with the title and the Sign in / Sign up buttons. -->
 <div id="page">
   <svg class="waves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient id="wv" x1="0" x2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity="0"/><stop offset=".5" stop-color="#60a5fa" stop-opacity=".5"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs>
@@ -114,21 +116,16 @@ body.login .abox{transform:none}
     <path d="M-50 160 C 350 60, 650 260, 1500 90" stroke="url(#wv)" fill="none" stroke-width="1"/>
     <path d="M-50 820 C 400 700, 900 900, 1500 720" stroke="url(#wv)" fill="none" stroke-width="1.5"/>
   </svg>
-  <nav>
-    <div class="brand"><svg class="cap" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><b>Student Dropout Prediction</b></div>
-    <div class="navbtns"><button class="login ghost" id="signInBtn" type="button">Sign in</button><button class="login" id="signUpBtn" type="button">Sign up &rarr;</button></div>
-  </nav>
   <section class="hero">
     <div>
       <h1>Every Student Deserves a Chance <span>to Graduate.</span></h1>
       <div class="rule"></div>
       <p class="lede">Identify students who may need support, and build a brighter future together.</p>
-      <div class="hint"><i></i>Tap any state on the map to explore it</div>
     </div>
-    <div id="mapbox">
-      <svg id="map" role="img" aria-label="Map of India by state"><g id="states"></g></svg>
-      <div class="tip" id="tip"></div>
-      <div class="msg" id="msg">Loading map…</div>
+    <div id="authbox">
+      <div class="boxbrand"><svg class="cap" id="boxcap" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg><b>Student Dropout Prediction</b></div>
+      <button class="login ghost" id="boxSignIn" type="button">Sign in</button>
+      <button class="login" id="boxSignUp" type="button">Sign up &rarr;</button>
     </div>
   </section>
 </div>
@@ -156,156 +153,10 @@ body.login .abox{transform:none}
   </form>
 </div>
 
-<!-- MAP POPUP: when a state is tapped it lifts off the map and this card shows its official statistics. -->
-<div id="focus" aria-hidden="true">
-  <svg id="fsvg"><defs><radialGradient id="fFill" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#7cb6ff"/><stop offset=".6" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient></defs><path id="fpath"/></svg>
-  <div class="flabel" id="flabel"></div>
-  <aside class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="flabel"></aside>
-</div>
-
 <script>
 {
-// JS part 1: the interactive India map (decorative / informative). Part 2 (further down) is the login logic.
-// The numbers per state (colleges, students, school dropout rate) are real published figures; their sources are named in the lines below.
-// ---------- Official data, Ministry of Education ----------
-// [colleges, students in higher education, school dropout rate % (secondary level)]
-// Colleges: AISHE 2022-23 (All India Survey on Higher Education), Table 1A "State/UTs-wise Total Number of Institutions Registered and Responded".
-// Students: AISHE 2022-23, Table 14 "State/UT-wise Estimated Enrolment", All Categories, Total (both sexes).
-// Dropout: UDISE+ 2024-25 secondary-level dropout rate, Ministry of Education, Rajya Sabha Q.2896 annexure.
-//   This is a SCHOOL figure: no official state-wise dropout rate for colleges is published, so the card says "School Dropout Rate (Secondary)".
-const AISHE = {"Andaman and Nicobar Islands":[9,7441,5.4],"Andhra Pradesh":[2591,1840345,15.5],"Arunachal Pradesh":[44,63512,18.3],"Assam":[655,751273,17.5],"Bihar":[1175,2627891,6.9],"Chandigarh":[26,108095,2.0],"Chhattisgarh":[965,928302,15.3],"Dadra and Nagar Haveli and Daman and Diu":[19,13009,12.5],"Delhi":[196,1301761,7.5],"Goa":[63,66025,9.3],"Gujarat":[2470,1887541,16.9],"Haryana":[1123,1145562,6.6],"Himachal Pradesh":[357,323768,6.2],"Jammu and Kashmir":[330,396311,12.9],"Jharkhand":[425,900780,3.5],"Karnataka":[4524,2638364,18.3],"Kerala":[1504,1224299,4.8],"Ladakh":[6,4678,16.2],"Lakshadweep":[4,513,4.1],"Madhya Pradesh":[2582,2735249,16.8],"Maharashtra":[5390,4859130,11.5],"Manipur":[110,123006,9.1],"Meghalaya":[79,101932,17.4],"Mizoram":[40,48611,17.4],"Nagaland":[70,51306,12.1],"Odisha":[1370,1101608,15.0],"Puducherry":[88,100624,5.9],"Punjab":[1040,915946,6.2],"Rajasthan":[3889,2635417,7.7],"Sikkim":[24,33851,11.4],"Tamil Nadu":[2913,3404989,8.5],"Telangana":[2100,1671562,13.2],"Tripura":[59,102324,11.3],"Uttar Pradesh":[8310,7244953,7.0],"Uttarakhand":[513,579415,4.6],"West Bengal":[1561,2692869,20.0]};
-const ALIAS = {"Andaman and Nicobar": "Andaman and Nicobar Islands", "Arunanchal Pradesh": "Arunachal Pradesh", "NCT of Delhi": "Delhi", "Daman and Diu": "Dadra and Nagar Haveli and Daman and Diu", "Dadara and Nagar Havelli": "Dadra and Nagar Haveli and Daman and Diu"};
-// Look up the statistics for a state name (handles alternative spellings through ALIAS).
-function stats(name){ return AISHE[ALIAS[name] || name] || null; }
-// Number formatting helpers: Indian digit grouping, and 'L' (lakh) / 'Cr' (crore) for big student counts.
-const fmtNum = v => v.toLocaleString("en-IN");
-const fmtStu = v => v >= 1e7 ? (v/1e7).toFixed(2)+" Cr" : v >= 1e5 ? (v/1e5).toFixed(1)+"L" : v.toLocaleString("en-IN");
-
 const $ = id => document.getElementById(id);
-const g = $("states"), tip = $("tip"), msg = $("msg");
-const fsvg = $("fsvg"), fpath = $("fpath"), card = $("card"), flabel = $("flabel"), focusEl = $("focus");
-// Respect the user's 'reduce motion' accessibility setting (animations are skipped).
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let features = [], pathGen = null, open = false, current = null, anim = null, fromBox, toBox;
-
-const icon = {
-  inst:'<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/></svg>',
-  stu:'<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zM12 19c0-2 1-3.4 2.4-4.3 4-.9 7.6 1.3 7.6 4.3z"/></svg>',
-  drop:'<svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m7 8 4 4 3-2 5 6"/></svg>'
-};
-
-// ---------- load map data (Highcharts map collection via jsDelivr) ----------
-// Loads a script file from a CDN and tells us when it finished.
-function load(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-// Try each backup address in turn until one script loads (so the map still works if one CDN is down).
-async function loadFirst(list){for(const u of list){try{await load(u);return true}catch(e){}}return false}
-
-// Load the map libraries and India map data, convert the map coordinates, then draw it.
-async function init(){
-  window.Highcharts = window.Highcharts || {maps:{}};
-  const ok1 = await loadFirst(["https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"]);
-  const ok2 = await loadFirst(["https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"]);
-  const ok3 = await loadFirst([
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2.3.0/countries/in/custom/in-all-disputed.js",
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/in/custom/in-all-disputed.js",
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@2/countries/in/in-all.js",
-    "https://cdn.jsdelivr.net/npm/@highcharts/map-collection@1/countries/in/in-all.js"]);
-  const maps = (window.Highcharts && Highcharts.maps) || {};
-  const data = maps["countries/in/custom/in-all-disputed"] || maps["countries/in/in-all"] || Object.values(maps)[0];
-  if(!ok2 || !ok3 || !data){ msg.textContent = "Map data couldn't load. Check your internet connection and reload."; return; }
-  let fc = data;
-  if(data.type === "Topology"){
-    if(!ok1){ msg.textContent = "Map helper couldn't load."; return; }
-    fc = topojson.feature(data, data.objects[Object.keys(data.objects)[0]]);
-  }
-  features = fc.features.filter(f=>f.geometry && f.properties && f.properties.name);
-  const isLL = (()=>{let c=features[0].geometry.coordinates;while(Array.isArray(c[0]))c=c[0];return Math.abs(c[0])<=180&&Math.abs(c[1])<=90})();
-  const merc = ([x,y]) => [x*Math.PI/180, Math.log(Math.tan(Math.PI/4 + y*Math.PI/360))];
-  const mapC = c => typeof c[0]==="number" ? (isLL?merc(c):c) : c.map(mapC);
-  features = features.map(f=>({type:"Feature",properties:f.properties,geometry:{type:f.geometry.type,coordinates:mapC(f.geometry.coordinates)}}));
-  msg.remove();
-  draw(); new ResizeObserver(()=>{ if(!open) draw() }).observe($("mapbox"));
-}
-
-// Draw all the states as SVG shapes; hover shows a tooltip, click opens the state card.
-function draw(){
-  if(!features.length) return;
-  const box = $("mapbox"), W = box.clientWidth, H = box.clientHeight;
-  const proj = d3.geoIdentity().reflectY(true).fitExtent([[4,4],[W-4,H-4]],{type:"FeatureCollection",features});
-  pathGen = d3.geoPath(proj);
-  g.innerHTML = features.map((f,i)=>`<path class="st" data-i="${i}" tabindex="0" role="button" d="${pathGen(f)}"></path>`).join("");
-  g.querySelectorAll("path").forEach(p=>p.setAttribute("aria-label", features[+p.dataset.i].properties.name));
-}
-
-// ---------- hover label (text only) ----------
-g.addEventListener("pointermove",e=>{
-  if(e.pointerType!=="mouse") return;
-  const p = e.target.closest(".st"); if(!p){tip.style.opacity=0;return}
-  const r = $("mapbox").getBoundingClientRect();
-  tip.textContent = features[+p.dataset.i].properties.name;
-  tip.style.left = (e.clientX-r.left)+"px"; tip.style.top = (e.clientY-r.top)+"px"; tip.style.opacity = 1;
-});
-g.addEventListener("pointerleave",()=>tip.style.opacity=0);
-g.addEventListener("click",e=>{const p=e.target.closest(".st"); if(p) openState(p)});
-g.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("st")){e.preventDefault();openState(e.target)}});
-
-// ---------- the pop-out zoom (transform-only animation = GPU-smooth) ----------
-const rectOf = el => {const r=el.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}};
-const flip = (a,b) => `translate3d(${a.x-b.x}px,${a.y-b.y}px,0) scale(${a.w/b.w},${a.h/b.h})`;
-
-// Animate the chosen state lifting off the map and open its statistics card.
-function openState(p){
-  if(open) return;
-  const f = features[+p.dataset.i], name = f.properties.name;
-  current = p; tip.style.opacity = 0;
-  const b = pathGen.bounds(f), bw = b[1][0]-b[0][0], bh = b[1][1]-b[0][1];
-  fsvg.setAttribute("viewBox", `${b[0][0]} ${b[0][1]} ${bw} ${bh}`);
-  fpath.setAttribute("d", pathGen(f));
-  fromBox = rectOf(p);
-
-  const vw = innerWidth, vh = innerHeight, narrow = vw <= 860, cardW = 220, gap = 36;
-  const areaW = narrow ? vw*0.86 : Math.min(vw*0.55, vw - cardW - gap - 80);
-  const areaH = narrow ? vh - 260 : vh*0.68;
-  const s = Math.min(areaW/bw, areaH/bh), w = bw*s, h = bh*s;
-  const groupW = narrow ? w : w + gap + cardW;
-  const x = (vw - groupW)/2, y = narrow ? 70 + (areaH - h)/2 : (vh - h)/2;
-  toBox = {x, y, w, h};
-  fpath.style.strokeWidth = Math.min(0.6, 4/s); // keep the border thin on tiny states (e.g. Lakshadweep)
-  fsvg.style.left = x+"px"; fsvg.style.top = y+"px"; fsvg.style.width = w+"px"; fsvg.style.height = h+"px";
-
-  flabel.textContent = name;
-  flabel.style.left = (x + w/2) + "px";
-  flabel.style.top = (y - 18) + "px";
-  fillCard(name);
-  if(!narrow){ card.style.left = (x + w + gap) + "px"; card.style.top = (vh - card.offsetHeight)/2 + "px"; }
-
-  p.classList.add("ghost");
-  document.body.classList.add("focus"); focusEl.setAttribute("aria-hidden","false"); open = true;
-  if(anim) anim.cancel();
-  anim = fsvg.animate([{transform:flip(fromBox,toBox)},{transform:"translate3d(0,0,0) scale(1,1)"}],
-    {duration:reduce?1:600,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
-}
-// Close the state card and animate the state back.
-function closeState(){
-  if(!open) return; open = false;
-  const p = current; fromBox = rectOf(p);
-  document.body.classList.remove("focus"); focusEl.setAttribute("aria-hidden","true");
-  if(anim) anim.cancel();
-  anim = fsvg.animate([{transform:"translate3d(0,0,0) scale(1,1)"},{transform:flip(fromBox,toBox)}],
-    {duration:reduce?1:450,easing:"cubic-bezier(.4,0,.2,1)",fill:"both"});
-  anim.onfinish = ()=>{ if(!open){ fsvg.style.width = "0px"; p.classList.remove("ghost"); p.focus({preventScroll:true}); p.blur(); } };
-}
-focusEl.addEventListener("click",e=>{ if(!card.contains(e.target)) closeState() });
-document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeState() });
-
-// Fill the card with that state's colleges, students and school dropout rate.
-function fillCard(name){
-  const st = stats(name), na = "—";
-  card.innerHTML = `
-    <div class="kpi">${icon.inst}<b>${st?fmtNum(st[0]):na}</b><small>Colleges</small></div>
-    <div class="kpi">${icon.stu}<b>${st?fmtStu(st[1]):na}</b><small>Students in Higher Education</small></div>
-    <div class="kpi">${icon.drop}<b>${st?st[2]+"%":na}</b><small>School Dropout Rate</small></div>`;
-}
+let open = false;       // used by the sign-in popup
 
 // =====================================================================
 // SIGN IN / SIGN UP – frontend only, ready for your backend.
@@ -429,12 +280,11 @@ aForm.addEventListener("submit", async e=>{
 function openAuth(m){ if(open) return; setMode(m); document.body.classList.add("login"); authEl.setAttribute("aria-hidden","false"); setTimeout(()=>aEmail.focus({preventScroll:true}),50); }
 // Close the popup and clear any typed passwords.
 function closeAuth(){ document.body.classList.remove("login"); authEl.setAttribute("aria-hidden","true"); aPass.value=""; aConf.value=""; aCol.value=""; resetEyes(); }
-$("signInBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signin"); });
-$("signUpBtn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signup"); });
+$("boxSignIn").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signin"); });
+$("boxSignUp").addEventListener("click", e=>{ e.currentTarget.blur(); openAuth("signup"); });
 authEl.addEventListener("click", e=>{ if(e.target===authEl) closeAuth(); }); // only a click on the blurred background closes it
 document.addEventListener("keydown", e=>{ if(e.key==="Escape" && document.body.classList.contains("login")) closeAuth(); });
 
-init();
 }
 </script>
 </body>
